@@ -85,7 +85,10 @@ const organizerSites = JSON.stringify(
         </div>
       </div>
 
-      <button type="button" class="past-toggle" id="past-toggle" hidden></button>
+      <div class="filter-actions">
+        <button type="button" class="filter-toggle" id="all-toggle" hidden></button>
+        <button type="button" class="filter-toggle" id="past-toggle" hidden></button>
+      </div>
 
       <template id="run-cards-hidden-by-default">
         {hiddenByDefaultRuns.map((r) => <ProductionRunCard run={r} />)}
@@ -135,23 +138,25 @@ const organizerSites = JSON.stringify(
   const countEl = document.getElementById('filter-count')
   const emptyText = document.getElementById('run-empty-text')
   const emptyPast = document.getElementById('run-empty-past')
+  const allToggle = document.getElementById('all-toggle')
   const pastToggle = document.getElementById('past-toggle')
   const subtitleEl = document.getElementById('page-subtitle')
   const pageTitle = document.getElementById('page-bar-title')
   const DEFAULT_SUBTITLE = subtitleEl.innerHTML
-  const ALL_SUBTITLE = 'All Santa Cruz County plays and musicals'
+  const ALL_SUBTITLE = 'Upcoming Santa Cruz County plays and musicals'
+  const PAST_SUBTITLE = 'Upcoming and past Santa Cruz County plays and musicals'
 
-  // ?company=<organizer id> (or "other" for the Other group) and ?show=all (all productions,
-  // outside the three-month window too) come from the address; the company cards on
-  // /companies link here.
+  // The company cards on /companies link to ?company=<organizer id> or "other".
   const params = new URLSearchParams(location.search)
   const co =
     params.get('company') === 'other' || NAMES[params.get('company')] ? params.get('company') : ''
   let showAll = params.get('show') === 'all'
+  let showPast = showAll && params.get('past') === '1'
   // A company's page isn't a calendar page: Subscribe for updates is for the calendars
   if (co) document.querySelector('.nav-cta').style.display = 'none'
 
   const isPast = (card) => card.dataset.latestDate < TODAY
+  cards.sort((a, b) => a.dataset.start.localeCompare(b.dataset.start))
   const isUpcomingWindow = (card) =>
     Array.from(card.querySelectorAll('.perf-row')).some((row) => {
       const date = row.dataset.date
@@ -181,56 +186,81 @@ const organizerSites = JSON.stringify(
   }
 
   function render() {
-    pageTitle.textContent = showAll ? 'All Shows' : 'Upcoming Shows'
+    pageTitle.textContent = showAll
+      ? showPast
+        ? 'All Shows'
+        : 'All Upcoming Shows'
+      : 'Upcoming Shows'
     const mine = cards.filter((c) => matchesCompany(c, co))
-    const shown = showAll ? mine : mine.filter(isUpcomingWindow)
+    const future = mine.filter((c) => !isPast(c))
+    const past = mine.filter(isPast)
+    const window = future.filter(isUpcomingWindow)
+    const shown = showAll ? (showPast ? [...future, ...past] : future) : window
     cards.forEach((card) => {
       setOpen(card, false)
-      if (shown.includes(card)) {
-        if (!card.isConnected) runList.insertBefore(card, emptyEl)
-        card.style.display = ''
-      } else if (card.isConnected) {
+      if (!shown.includes(card) && card.isConnected) {
         card.remove()
       }
     })
-    const hasMore = mine.some((c) => !isUpcomingWindow(c))
+    shown.forEach((card) => {
+      runList.insertBefore(card, emptyEl)
+      card.style.display = ''
+    })
+    const hasMore = future.length > window.length || past.length > 0
     const message = shown.length
       ? ''
       : mine.length
-        ? 'No upcoming shows in the next three months.'
+        ? showAll
+          ? 'No upcoming shows.'
+          : 'No upcoming shows in the next three months.'
         : 'No productions recorded.'
-    const offerPast = !shown.length && hasMore
+    const offerAll = !shown.length && !showAll && hasMore
     countEl.textContent = shown.length
       ? `${shown.length} ${shown.length === 1 ? 'show' : 'shows'}`
       : ''
     // With one company selected the note sits beside its logo; otherwise it replaces the list
-    const inHeader = showCompanyHeader(message, offerPast)
+    const inHeader = showCompanyHeader(message, offerAll)
     emptyEl.hidden = !message || inHeader
     emptyText.textContent = message
-    emptyPast.hidden = !offerPast
-    // All-productions toggle under the list, when there is a list
-    pastToggle.hidden = !shown.length || !hasMore
-    pastToggle.textContent = showAll ? 'Show upcoming only' : 'Show all productions'
+    emptyPast.hidden = !offerAll
+    allToggle.hidden = !showAll && (!shown.length || !hasMore)
+    allToggle.textContent = showAll ? 'Show upcoming only' : 'Show all productions'
+    pastToggle.hidden = !showAll || !past.length
+    pastToggle.textContent = showPast ? 'Hide past shows' : 'Show also past shows'
   }
 
   function setShowAll(value) {
     showAll = value
+    showPast = false
     if (value) params.set('show', 'all')
     else params.delete('show')
+    params.delete('past')
+    updateAddress()
+    render()
+  }
+
+  function setShowPast(value) {
+    showPast = value
+    if (value) params.set('past', '1')
+    else params.delete('past')
+    updateAddress()
+    render()
+  }
+
+  function updateAddress() {
     const q = params.toString()
     history.replaceState(null, '', q ? `?${q}` : location.pathname)
-    render()
   }
 
   // With one organizer selected the intro shows its logo, linked to its own website (its
   // name as a link when it has no logo), and the "nothing to list" note beside it. Returns
   // whether the intro is in company mode.
-  function showCompanyHeader(message, offerPast) {
+  function showCompanyHeader(message, offerAll) {
     const intro = subtitleEl.parentElement
     const single = !!co && co !== 'other'
     intro.classList.toggle('page-intro--company', single)
     if (!single) {
-      subtitleEl.innerHTML = showAll ? ALL_SUBTITLE : DEFAULT_SUBTITLE
+      subtitleEl.innerHTML = showAll ? (showPast ? PAST_SUBTITLE : ALL_SUBTITLE) : DEFAULT_SUBTITLE
       return false
     }
     const { website, logo, logoBg, logoDark, logoFill } = SITES[co]
@@ -268,10 +298,10 @@ const organizerSites = JSON.stringify(
     } else subtitleEl.append(el)
     if (message) {
       // The whole box is the control when more productions can be shown
-      const note = document.createElement(offerPast ? 'button' : 'span')
+      const note = document.createElement(offerAll ? 'button' : 'span')
       note.className = 'company-note'
       note.append(message)
-      if (offerPast) {
+      if (offerAll) {
         note.type = 'button'
         note.addEventListener('click', () => setShowAll(true))
         const link = document.createElement('span')
@@ -301,7 +331,8 @@ const organizerSites = JSON.stringify(
     emptyEl.addEventListener('click', () => {
       if (!emptyPast.hidden) setShowAll(true)
     })
-    pastToggle.addEventListener('click', () => setShowAll(!showAll))
+    allToggle.addEventListener('click', () => setShowAll(!showAll))
+    pastToggle.addEventListener('click', () => setShowPast(!showPast))
   }
 
   runList.addEventListener('click', (event) => {
@@ -416,9 +447,15 @@ const organizerSites = JSON.stringify(
       text-decoration-thickness: 2px;
     }
   }
-  .past-toggle {
+  .filter-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .filter-toggle {
     display: block;
-    margin: 14px auto 0;
     padding: 8px 16px;
     font: inherit;
     font-weight: 600;
@@ -431,10 +468,10 @@ const organizerSites = JSON.stringify(
     text-underline-offset: 3px;
     cursor: pointer;
   }
-  .past-toggle[hidden] {
+  .filter-toggle[hidden] {
     display: none;
   }
-  .past-toggle:hover {
+  .filter-toggle:hover {
     border-color: var(--border-primary);
     text-decoration-thickness: 2px;
   }

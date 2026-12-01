@@ -23,6 +23,7 @@ const lastDate = run.performances.at(-1)?.date ?? ''
   class="run-card"
   data-id={bareId(run.id)}
   data-organizers={organizers.join(' ')}
+  data-start={run.performances[0].date + run.performances[0].time}
   data-latest-date={lastDate}
 >
   <button class="run-summary" aria-expanded="false">

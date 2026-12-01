@@ -1,0 +1,168 @@
+---
+import { companies, venues } from '../lib/data.ts'
+import { organizerName, recordOrganizerIds } from '../lib/organizers.ts'
+import { runPlace } from '../lib/venues.ts'
+import { fmtAudDateRange } from '../lib/audition-format.ts'
+import { genrePipHtml, recordDetailHtml } from '../lib/production-view.ts'
+import { bareId } from '../lib/calendar-model.ts'
+import type { Run } from '../types.ts'
+
+const { run } = Astro.props as { run: Run }
+const organizers = recordOrganizerIds(run.company, run.organizers)
+const summary = [
+  organizerName(organizers, companies),
+  runPlace(run, venues)?.name ?? run.venue,
+  run.price
+]
+  .filter(Boolean)
+  .join(' · ')
+const lastDate = run.performances.at(-1)?.date ?? ''
+---
+
+<div
+  class="run-card"
+  data-id={bareId(run.id)}
+  data-organizers={organizers.join(' ')}
+  data-start={run.performances[0].date + run.performances[0].time}
+  data-latest-date={lastDate}
+>
+  <button class="run-summary" aria-expanded="false">
+    <div class="run-main">
+      <div class="run-title-row">
+        <span class="run-title">{run.show}</span>
+        {run.genre.map((g) => <Fragment set:html={genrePipHtml(g)} />)}
+      </div>
+      <div class="run-meta-row">{summary}</div>
+    </div>
+    <div class="run-aside">
+      <span class="run-past-pip" aria-hidden="true"> Past </span>
+      <span class="run-date-range">{fmtAudDateRange(run.performances)}</span>
+      <span class="run-chevron" aria-hidden="true"></span>
+    </div>
+  </button>
+
+  <div
+    class="run-detail"
+    hidden
+    set:html={recordDetailHtml(run, { withAdd: true, eventId: bareId })}
+  />
+</div>
+
+<style>
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  .run-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+  .run-card.open {
+    border-color: var(--border-primary);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.07);
+  }
+  .run-summary {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    padding: 14px 16px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (hover: hover) {
+    .run-summary:hover {
+      background: rgba(0, 0, 0, 0.02);
+    }
+  }
+  .run-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .run-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .run-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .run-meta-row {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .run-aside {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    min-width: 80px;
+  }
+  .run-past-pip {
+    display: none;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    border-radius: 8px;
+    color: var(--ink-subtle);
+    background: rgba(0, 0, 0, 0.06);
+  }
+  .run-card.past .run-past-pip {
+    display: inline-block;
+  }
+  .run-date-range {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .run-chevron {
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--ink-subtle);
+    border-bottom: 2px solid var(--ink-subtle);
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+    margin-top: 4px;
+  }
+  .run-card.open .run-chevron {
+    transform: rotate(-135deg);
+  }
+  .run-detail {
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    padding: 20px 16px 16px;
+  }
+
+  @media (max-width: 600px) {
+    .run-title {
+      font-size: 15px;
+    }
+    .run-aside {
+      min-width: 72px;
+    }
+  }
+</style>

@@ -1,26 +1,19 @@
 ---
-// Production directory and detail page — /productions lists every run,
+// Production directory and detail page — /productions lists upcoming shows in a rolling
+// three-month window,
 // /productions?id=<bare id> shows one with its complete performance schedule, and
-// /productions?company=<organizer id> one organizer's productions. Deliberately not in the
-// nav or on the home page: /calendar is the browsing surface; this is the stable
+// /productions?company=<organizer id> one organizer's productions. It is also the stable
 // destination for calendar-event page links, the calendar's "All dates" links and email
 // links. See docs/ics-spec.md and docs/notifications-spec.md.
 import BaseHead from '../components/BaseHead.astro'
 import SiteNav from '../components/SiteNav.astro'
 import PageBar from '../components/PageBar.astro'
 import AddToCalendar from '../components/AddToCalendar.astro'
-import { companies, getShows, venues } from '../lib/data.ts'
-import { allOrganizers, majors, organizerName, recordOrganizerIds } from '../lib/organizers.ts'
-import { runPlace } from '../lib/venues.ts'
-import { fmtAudDateRange } from '../lib/audition-format.ts'
-import {
-  PRODUCTION_VIEW_CSS,
-  genrePipHtml,
-  recordDetailHtml,
-  sortPerformances
-} from '../lib/production-view.ts'
-import { bareId } from '../lib/calendar-model.ts'
-import type { Run } from '../types.ts'
+import ProductionRunCard from '../components/ProductionRunCard.astro'
+import { companies, getShows } from '../lib/data.ts'
+import { allOrganizers, majors } from '../lib/organizers.ts'
+import { runHasUpcomingWindowPerformance, todayIso } from '../lib/data-rules.ts'
+import { PRODUCTION_VIEW_CSS, sortPerformances } from '../lib/production-view.ts'
 
 const byDateTime = (a: { date: string; time: string }, b: { date: string; time: string }) =>
   (a.date + a.time).localeCompare(b.date + b.time)
@@ -29,6 +22,9 @@ const runs = (await getShows())
   .filter((r) => r.performances.length)
   .map((r) => ({ ...r, performances: sortPerformances(r.performances) }))
   .sort((a, b) => byDateTime(a.performances[0], b.performances[0]))
+const buildToday = todayIso()
+const upcomingRuns = runs.filter((r) => runHasUpcomingWindowPerformance(r, buildToday, 3))
+const hiddenByDefaultRuns = runs.filter((r) => !runHasUpcomingWindowPerformance(r, buildToday, 3))
 
 // ?company= can name any organizer, or "other" (everyone who isn't a major); the names
 // and logos let the page header show the selected one.
@@ -51,24 +47,20 @@ const organizerSites = JSON.stringify(
     ])
   )
 )
-function summaryMeta(r: Run) {
-  const name = organizerName(recordOrganizerIds(r.company, r.organizers), companies)
-  return [name, runPlace(r, venues)?.name ?? r.venue, r.price].filter(Boolean).join(' · ')
-}
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <BaseHead
-      title="Productions — Santa Cruz Theater"
-      description="Every production on the Santa Cruz Theater calendar, with its full performance schedule."
+      title="Theater Productions in Santa Cruz CA"
+      description="Listing of Santa Cruz County live theater plays and musicals."
       canonicalPath="/productions"
     />
   </head>
   <body>
     <SiteNav subscribe={{ list: 'performances', from: 'productions' }} />
-    <PageBar title="Productions" />
+    <PageBar title="Upcoming Shows" />
 
     <main
       class="runs-page"
@@ -78,63 +70,34 @@ function summaryMeta(r: Run) {
     >
       <div class="page-intro">
         <p class="page-subtitle" id="page-subtitle">
-          Every production on the <a href="/calendar">calendar</a>, with its full schedule
+          Performances of plays and musicals in Santa Cruz County within the next three months
         </p>
         <span class="page-count" id="filter-count" aria-live="polite"></span>
       </div>
 
       <div class="run-list" id="run-list">
-        {
-          runs.map((r) => {
-            const lastDate = r.performances.at(-1)!.date
-            return (
-              <div
-                class="run-card"
-                data-id={bareId(r.id)}
-                data-organizers={recordOrganizerIds(r.company, r.organizers).join(' ')}
-                data-latest-date={lastDate}
-              >
-                <button class="run-summary" aria-expanded="false">
-                  <div class="run-main">
-                    <div class="run-title-row">
-                      <span class="run-title">{r.show}</span>
-                      {r.genre.map((g) => (
-                        <Fragment set:html={genrePipHtml(g)} />
-                      ))}
-                    </div>
-                    <div class="run-meta-row">{summaryMeta(r)}</div>
-                  </div>
-                  <div class="run-aside">
-                    <span class="run-past-pip" aria-hidden="true">
-                      Past
-                    </span>
-                    <span class="run-date-range">{fmtAudDateRange(r.performances)}</span>
-                    <span class="run-chevron" aria-hidden="true" />
-                  </div>
-                </button>
-
-                <div
-                  class="run-detail"
-                  hidden
-                  set:html={recordDetailHtml(r, { withAdd: true, eventId: bareId })}
-                />
-              </div>
-            )
-          })
-        }
+        {upcomingRuns.map((r) => <ProductionRunCard run={r} />)}
         <div class="run-empty" id="run-empty" hidden>
           <span id="run-empty-text"></span>
           <button type="button" class="empty-past" id="run-empty-past" hidden>
-            Show past productions
+            Show all productions
           </button>
         </div>
       </div>
 
-      <button type="button" class="past-toggle" id="past-toggle" hidden></button>
+      <div class="filter-actions">
+        <button type="button" class="filter-toggle" id="all-toggle" hidden></button>
+        <button type="button" class="filter-toggle" id="past-toggle" hidden></button>
+      </div>
+
+      <template id="run-cards-hidden-by-default">
+        {hiddenByDefaultRuns.map((r) => <ProductionRunCard run={r} />)}
+      </template>
 
       <div class="run-not-found" id="run-not-found" hidden>
-        That production isn't listed. <a href="/productions">See all productions</a> or the
-        <a href="/calendar">calendar</a>.
+        That production isn't listed. <a href="/productions?show=all">See all productions</a> or the <a
+          href="/calendar">calendar</a
+        >.
       </div>
     </main>
 
@@ -145,29 +108,60 @@ function summaryMeta(r: Run) {
 <script is:inline>
   // Today in Santa Cruz — the same date as todayIso() in src/lib/data-rules.ts
   const TODAY = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
+  const windowEnd = (start) => {
+    const [y, m, d] = start.split('-').map(Number)
+    if (!y || !m || !d) return start
+    const target = new Date(Date.UTC(y, m - 1 + 3, 1))
+    const endDay = new Date(
+      Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)
+    ).getUTCDate()
+    const day = Math.min(d, endDay)
+    const mm = String(target.getUTCMonth() + 1).padStart(2, '0')
+    return `${target.getUTCFullYear()}-${mm}-${String(day).padStart(2, '0')}`
+  }
+  const WINDOW_END = windowEnd(TODAY)
   const cards = Array.from(document.querySelectorAll('.run-card'))
+  const hiddenTemplate = document.getElementById('run-cards-hidden-by-default')
+  if (hiddenTemplate) {
+    cards.push(
+      ...Array.from(hiddenTemplate.content.querySelectorAll('.run-card')).map((c) =>
+        c.cloneNode(true)
+      )
+    )
+  }
+  const runList = document.getElementById('run-list')
+  const emptyEl = document.getElementById('run-empty')
   const page = document.querySelector('.runs-page')
   const MAJORS = page.dataset.majors.split(' ')
   const NAMES = JSON.parse(page.dataset.names)
   const SITES = JSON.parse(page.dataset.sites)
   const countEl = document.getElementById('filter-count')
-  const emptyEl = document.getElementById('run-empty')
   const emptyText = document.getElementById('run-empty-text')
   const emptyPast = document.getElementById('run-empty-past')
+  const allToggle = document.getElementById('all-toggle')
   const pastToggle = document.getElementById('past-toggle')
   const subtitleEl = document.getElementById('page-subtitle')
+  const pageTitle = document.getElementById('page-bar-title')
   const DEFAULT_SUBTITLE = subtitleEl.innerHTML
+  const ALL_SUBTITLE = 'Upcoming Santa Cruz County plays and musicals'
+  const PAST_SUBTITLE = 'Upcoming and past Santa Cruz County plays and musicals'
 
-  // ?company=<organizer id> (or "other" for the Other group) and ?show=all (past productions
-  // too) come from the address; the company cards on /companies link here.
+  // The company cards on /companies link to ?company=<organizer id> or "other".
   const params = new URLSearchParams(location.search)
   const co =
     params.get('company') === 'other' || NAMES[params.get('company')] ? params.get('company') : ''
   let showAll = params.get('show') === 'all'
+  let showPast = showAll && params.get('past') === '1'
   // A company's page isn't a calendar page: Subscribe for updates is for the calendars
   if (co) document.querySelector('.nav-cta').style.display = 'none'
 
   const isPast = (card) => card.dataset.latestDate < TODAY
+  cards.sort((a, b) => a.dataset.start.localeCompare(b.dataset.start))
+  const isUpcomingWindow = (card) =>
+    Array.from(card.querySelectorAll('.perf-row')).some((row) => {
+      const date = row.dataset.date
+      return date >= TODAY && date <= WINDOW_END
+    })
   cards.forEach((card) => {
     if (isPast(card)) card.classList.add('past')
     // Dim individual past performances in the schedule
@@ -192,50 +186,81 @@ function summaryMeta(r: Run) {
   }
 
   function render() {
+    pageTitle.textContent = showAll
+      ? showPast
+        ? 'All Shows'
+        : 'All Upcoming Shows'
+      : 'Upcoming Shows'
     const mine = cards.filter((c) => matchesCompany(c, co))
-    const shown = showAll ? mine : mine.filter((c) => !isPast(c))
+    const future = mine.filter((c) => !isPast(c))
+    const past = mine.filter(isPast)
+    const window = future.filter(isUpcomingWindow)
+    const shown = showAll ? (showPast ? [...future, ...past] : future) : window
     cards.forEach((card) => {
       setOpen(card, false)
-      card.style.display = shown.includes(card) ? '' : 'none'
+      if (!shown.includes(card) && card.isConnected) {
+        card.remove()
+      }
     })
-    const hasPast = mine.some(isPast)
+    shown.forEach((card) => {
+      runList.insertBefore(card, emptyEl)
+      card.style.display = ''
+    })
+    const hasMore = future.length > window.length || past.length > 0
     const message = shown.length
       ? ''
       : mine.length
-        ? 'No upcoming productions.'
+        ? showAll
+          ? 'No upcoming shows.'
+          : 'No upcoming shows in the next three months.'
         : 'No productions recorded.'
-    const offerPast = !shown.length && hasPast
+    const offerAll = !shown.length && !showAll && hasMore
     countEl.textContent = shown.length
-      ? `${shown.length} ${shown.length === 1 ? 'production' : 'productions'}`
+      ? `${shown.length} ${shown.length === 1 ? 'show' : 'shows'}`
       : ''
     // With one company selected the note sits beside its logo; otherwise it replaces the list
-    const inHeader = showCompanyHeader(message, offerPast)
+    const inHeader = showCompanyHeader(message, offerAll)
     emptyEl.hidden = !message || inHeader
     emptyText.textContent = message
-    emptyPast.hidden = !offerPast
-    // Past productions toggle under the list, when there is a list
-    pastToggle.hidden = !shown.length || !hasPast
-    pastToggle.textContent = showAll ? 'Hide past productions' : 'Show past productions'
+    emptyPast.hidden = !offerAll
+    allToggle.hidden = !showAll && (!shown.length || !hasMore)
+    allToggle.textContent = showAll ? 'Show upcoming only' : 'Show all productions'
+    pastToggle.hidden = !showAll || !past.length
+    pastToggle.textContent = showPast ? 'Hide past shows' : 'Show also past shows'
   }
 
   function setShowAll(value) {
     showAll = value
+    showPast = false
     if (value) params.set('show', 'all')
     else params.delete('show')
+    params.delete('past')
+    updateAddress()
+    render()
+  }
+
+  function setShowPast(value) {
+    showPast = value
+    if (value) params.set('past', '1')
+    else params.delete('past')
+    updateAddress()
+    render()
+  }
+
+  function updateAddress() {
     const q = params.toString()
     history.replaceState(null, '', q ? `?${q}` : location.pathname)
-    render()
   }
 
   // With one organizer selected the intro shows its logo, linked to its own website (its
   // name as a link when it has no logo), and the "nothing to list" note beside it. Returns
   // whether the intro is in company mode.
-  function showCompanyHeader(message, offerPast) {
+  function showCompanyHeader(message, offerAll) {
     const intro = subtitleEl.parentElement
     const single = !!co && co !== 'other'
     intro.classList.toggle('page-intro--company', single)
     if (!single) {
-      subtitleEl.innerHTML = DEFAULT_SUBTITLE
+      subtitleEl.innerHTML = showAll ? (showPast ? PAST_SUBTITLE : ALL_SUBTITLE) : DEFAULT_SUBTITLE
       return false
     }
     const { website, logo, logoBg, logoDark, logoFill } = SITES[co]
@@ -272,16 +297,16 @@ function summaryMeta(r: Run) {
       subtitleEl.append(a)
     } else subtitleEl.append(el)
     if (message) {
-      // The whole box is the control when there are past productions to show
-      const note = document.createElement(offerPast ? 'button' : 'span')
+      // The whole box is the control when more productions can be shown
+      const note = document.createElement(offerAll ? 'button' : 'span')
       note.className = 'company-note'
       note.append(message)
-      if (offerPast) {
+      if (offerAll) {
         note.type = 'button'
         note.addEventListener('click', () => setShowAll(true))
         const link = document.createElement('span')
         link.className = 'empty-past'
-        link.textContent = 'Show past productions'
+        link.textContent = 'Show all productions'
         note.append(link)
       }
       subtitleEl.append(note)
@@ -293,8 +318,9 @@ function summaryMeta(r: Run) {
   const deepId = params.get('id')
   if (deepId) {
     document.querySelector('.page-intro').style.display = 'none'
-    document.getElementById('page-bar-title').textContent = 'Production'
+    pageTitle.textContent = 'Show'
     const deepCard = cards.find((c) => c.dataset.id === deepId)
+    if (deepCard && !deepCard.isConnected) runList.insertBefore(deepCard, emptyEl)
     cards.forEach((c) => {
       if (c !== deepCard) c.style.display = 'none'
     })
@@ -305,14 +331,15 @@ function summaryMeta(r: Run) {
     emptyEl.addEventListener('click', () => {
       if (!emptyPast.hidden) setShowAll(true)
     })
-    pastToggle.addEventListener('click', () => setShowAll(!showAll))
+    allToggle.addEventListener('click', () => setShowAll(!showAll))
+    pastToggle.addEventListener('click', () => setShowPast(!showPast))
   }
 
-  document.querySelectorAll('.run-summary').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const card = btn.closest('.run-card')
-      setOpen(card, !card.classList.contains('open'))
-    })
+  runList.addEventListener('click', (event) => {
+    const btn = event.target.closest('.run-summary')
+    if (!btn) return
+    const card = btn.closest('.run-card')
+    setOpen(card, !card.classList.contains('open'))
   })
 </script>
 
@@ -365,108 +392,6 @@ function summaryMeta(r: Run) {
     flex-direction: column;
     gap: 10px;
   }
-  .run-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-    transition:
-      border-color 0.15s,
-      box-shadow 0.15s;
-  }
-  .run-card.open {
-    border-color: var(--border-primary);
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.07);
-  }
-  .run-summary {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    width: 100%;
-    padding: 14px 16px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    text-align: left;
-    font: inherit;
-    color: inherit;
-    -webkit-tap-highlight-color: transparent;
-  }
-  @media (hover: hover) {
-    .run-summary:hover {
-      background: rgba(0, 0, 0, 0.02);
-    }
-  }
-  .run-main {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .run-title-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .run-title {
-    font-family: 'Playfair Display', serif;
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.25;
-  }
-  .run-meta-row {
-    font-size: 12px;
-    color: var(--ink-muted);
-  }
-  .run-aside {
-    flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 3px;
-    min-width: 80px;
-  }
-  .run-past-pip {
-    display: none;
-    font-size: 10px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 2px 7px;
-    border-radius: 8px;
-    color: var(--ink-subtle);
-    background: rgba(0, 0, 0, 0.06);
-  }
-  .run-card.past .run-past-pip {
-    display: inline-block;
-  }
-  .run-date-range {
-    font-size: 13px;
-    font-weight: 500;
-    white-space: nowrap;
-  }
-  .run-chevron {
-    width: 8px;
-    height: 8px;
-    border-right: 2px solid var(--ink-subtle);
-    border-bottom: 2px solid var(--ink-subtle);
-    transform: rotate(45deg);
-    transition: transform 0.2s ease;
-    margin-top: 4px;
-  }
-  .run-card.open .run-chevron {
-    transform: rotate(-135deg);
-  }
-
-  /* ── DETAIL ── */
-  .run-detail {
-    background: var(--bg);
-    border-top: 1px solid var(--border);
-    padding: 20px 16px 16px;
-  }
-
   .run-empty,
   .run-not-found {
     padding: 48px 24px;
@@ -522,9 +447,15 @@ function summaryMeta(r: Run) {
       text-decoration-thickness: 2px;
     }
   }
-  .past-toggle {
+  .filter-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .filter-toggle {
     display: block;
-    margin: 14px auto 0;
     padding: 8px 16px;
     font: inherit;
     font-weight: 600;
@@ -537,10 +468,10 @@ function summaryMeta(r: Run) {
     text-underline-offset: 3px;
     cursor: pointer;
   }
-  .past-toggle[hidden] {
+  .filter-toggle[hidden] {
     display: none;
   }
-  .past-toggle:hover {
+  .filter-toggle:hover {
     border-color: var(--border-primary);
     text-decoration-thickness: 2px;
   }
@@ -616,12 +547,6 @@ function summaryMeta(r: Run) {
   @media (max-width: 600px) {
     .runs-page {
       padding: 12px 16px 56px;
-    }
-    .run-title {
-      font-size: 15px;
-    }
-    .run-aside {
-      min-width: 72px;
     }
   }
 </style>

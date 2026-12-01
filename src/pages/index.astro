@@ -7,8 +7,8 @@ import SiteNav from '../components/SiteNav.astro'
 <html lang="en">
   <head>
     <BaseHead
-      title="Santa Cruz Theater Hub"
-      description="Live theater performances, companies, and auditions across Santa Cruz County."
+      title="Live Theater in Santa Cruz CA"
+      description="Performances, companies, and theater auditions across Santa Cruz County."
       canonicalPath="/"
     />
     <!-- Netlify Identity widget: handles invite/recovery tokens in URL fragment -->
@@ -39,7 +39,8 @@ import SiteNav from '../components/SiteNav.astro'
         <div class="hero-cards-gap"></div>
 
         <div class="cards-grid">
-          <a href="/calendar" class="section-card card--wide">
+          <div class="section-card card--wide">
+            <a href="/calendar" class="calendar-cover" aria-label="Explore calendar"></a>
             <div class="card-accent"></div>
             <div class="card-icon">
               <svg
@@ -68,8 +69,11 @@ import SiteNav from '../components/SiteNav.astro'
                 You may also add this information to your own Google, Apple, or Outlook calendar.
               </p>
             </div>
-            <span class="card-cta">Explore &rarr;</span>
-          </a>
+            <div class="calendar-actions">
+              <span class="card-cta">Explore &rarr;</span>
+              <a href="/productions/" class="card-cta calendar-shows-link">Upcoming shows &rarr;</a>
+            </div>
+          </div>
 
           <a href="/companies" class="section-card card--sub">
             <div class="card-accent"></div>
@@ -214,7 +218,7 @@ import SiteNav from '../components/SiteNav.astro'
     flex-direction: column;
     padding: 20px 32px;
     gap: 0;
-    max-width: 960px;
+    max-width: 980px;
     width: 100%;
     margin: 0 auto;
   }
@@ -276,7 +280,8 @@ import SiteNav from '../components/SiteNav.astro'
   /* ── SECTION CARDS ── */
   .cards-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 272px));
+    justify-content: space-between;
     gap: 32px;
     flex-shrink: 0;
     padding: 0 8px 8px;
@@ -392,6 +397,7 @@ import SiteNav from '../components/SiteNav.astro'
   }
 
   .card--wide {
+    position: relative;
     grid-column: 1 / -1;
     flex-direction: row;
     align-items: center;
@@ -410,7 +416,7 @@ import SiteNav from '../components/SiteNav.astro'
 
   .card--wide .card-main {
     flex: 1;
-    padding: 16px 12px;
+    padding: 16px 4px;
     min-width: 0;
   }
 
@@ -427,6 +433,33 @@ import SiteNav from '../components/SiteNav.astro'
   .card--wide .card-cta {
     padding: 0 20px;
     white-space: nowrap;
+  }
+
+  .calendar-cover {
+    position: absolute;
+    inset: 0;
+  }
+
+  .calendar-cover:focus-visible {
+    outline: 2px solid #4f5ce0;
+    outline-offset: -3px;
+  }
+
+  .calendar-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 0 20px;
+    white-space: nowrap;
+  }
+
+  .card--wide .calendar-actions .card-cta {
+    padding: 0;
+  }
+
+  .calendar-shows-link {
+    position: relative;
   }
 
   /* ── PAGE FOOTER (photo credit) ── */
@@ -534,7 +567,8 @@ import SiteNav from '../components/SiteNav.astro'
       padding: 6px 20px 0;
     }
 
-    .card--wide .card-cta {
+    .calendar-actions {
+      grid-column: 1 / -1;
       padding: 12px 20px 16px;
     }
   }

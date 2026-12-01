@@ -2,8 +2,7 @@
 // Production directory and detail page — /productions lists upcoming shows in a rolling
 // three-month window,
 // /productions?id=<bare id> shows one with its complete performance schedule, and
-// /productions?company=<organizer id> one organizer's productions. Deliberately not in the
-// nav or on the home page: /calendar is the browsing surface; this is the stable
+// /productions?company=<organizer id> one organizer's productions. It is also the stable
 // destination for calendar-event page links, the calendar's "All dates" links and email
 // links. See docs/ics-spec.md and docs/notifications-spec.md.
 import BaseHead from '../components/BaseHead.astro'
@@ -138,7 +137,9 @@ const organizerSites = JSON.stringify(
   const emptyPast = document.getElementById('run-empty-past')
   const pastToggle = document.getElementById('past-toggle')
   const subtitleEl = document.getElementById('page-subtitle')
+  const pageTitle = document.getElementById('page-bar-title')
   const DEFAULT_SUBTITLE = subtitleEl.innerHTML
+  const ALL_SUBTITLE = 'All Santa Cruz County plays and musicals'
 
   // ?company=<organizer id> (or "other" for the Other group) and ?show=all (all productions,
   // outside the three-month window too) come from the address; the company cards on
@@ -180,6 +181,7 @@ const organizerSites = JSON.stringify(
   }
 
   function render() {
+    pageTitle.textContent = showAll ? 'All Shows' : 'Upcoming Shows'
     const mine = cards.filter((c) => matchesCompany(c, co))
     const shown = showAll ? mine : mine.filter(isUpcomingWindow)
     cards.forEach((card) => {
@@ -191,7 +193,7 @@ const organizerSites = JSON.stringify(
         card.remove()
       }
     })
-    const hasMore = mine.some((c) => !shown.includes(c))
+    const hasMore = mine.some((c) => !isUpcomingWindow(c))
     const message = shown.length
       ? ''
       : mine.length
@@ -228,7 +230,7 @@ const organizerSites = JSON.stringify(
     const single = !!co && co !== 'other'
     intro.classList.toggle('page-intro--company', single)
     if (!single) {
-      subtitleEl.innerHTML = DEFAULT_SUBTITLE
+      subtitleEl.innerHTML = showAll ? ALL_SUBTITLE : DEFAULT_SUBTITLE
       return false
     }
     const { website, logo, logoBg, logoDark, logoFill } = SITES[co]
@@ -286,7 +288,7 @@ const organizerSites = JSON.stringify(
   const deepId = params.get('id')
   if (deepId) {
     document.querySelector('.page-intro').style.display = 'none'
-    document.getElementById('page-bar-title').textContent = 'Show'
+    pageTitle.textContent = 'Show'
     const deepCard = cards.find((c) => c.dataset.id === deepId)
     if (deepCard && !deepCard.isConnected) runList.insertBefore(deepCard, emptyEl)
     cards.forEach((c) => {

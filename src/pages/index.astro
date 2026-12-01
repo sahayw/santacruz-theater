@@ -39,7 +39,8 @@ import SiteNav from '../components/SiteNav.astro'
         <div class="hero-cards-gap"></div>
 
         <div class="cards-grid">
-          <a href="/calendar" class="section-card card--wide">
+          <div class="section-card card--wide">
+            <a href="/calendar" class="calendar-cover" aria-label="Explore calendar"></a>
             <div class="card-accent"></div>
             <div class="card-icon">
               <svg
@@ -68,12 +69,11 @@ import SiteNav from '../components/SiteNav.astro'
                 You may also add this information to your own Google, Apple, or Outlook calendar.
               </p>
             </div>
-            <span class="card-cta">Explore &rarr;</span>
-          </a>
-
-          <p class="calendar-side-link">
-            <a href="/productions">Upcoming shows</a>
-          </p>
+            <div class="calendar-actions">
+              <span class="card-cta">Explore &rarr;</span>
+              <a href="/productions/" class="calendar-shows-link">Upcoming shows</a>
+            </div>
+          </div>
 
           <a href="/companies" class="section-card card--sub">
             <div class="card-accent"></div>
@@ -396,6 +396,7 @@ import SiteNav from '../components/SiteNav.astro'
   }
 
   .card--wide {
+    position: relative;
     grid-column: 1 / -1;
     flex-direction: row;
     align-items: center;
@@ -433,16 +434,33 @@ import SiteNav from '../components/SiteNav.astro'
     white-space: nowrap;
   }
 
-  .calendar-side-link {
-    grid-column: 1 / -1;
-    text-align: right;
-    margin-top: -20px;
-    margin-bottom: 4px;
-    font-size: 12px;
+  .calendar-cover {
+    position: absolute;
+    inset: 0;
   }
 
-  .calendar-side-link a {
-    color: rgba(255, 255, 255, 0.72);
+  .calendar-cover:focus-visible {
+    outline: 2px solid #4f5ce0;
+    outline-offset: -3px;
+  }
+
+  .calendar-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 0 20px;
+    white-space: nowrap;
+  }
+
+  .card--wide .calendar-actions .card-cta {
+    padding: 0;
+  }
+
+  .calendar-shows-link {
+    position: relative;
+    font-size: 12px;
+    color: #6b6259;
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -500,13 +518,6 @@ import SiteNav from '../components/SiteNav.astro'
       gap: 20px;
     }
 
-    .calendar-side-link {
-      margin-top: -8px;
-      margin-bottom: 0;
-      text-align: left;
-      padding-left: 20px;
-    }
-
     /* Stacked cards: icon and title share a row to save vertical space; the Calendar card's
        wrapper is dissolved so its title and description lay out like the others */
     .section-card,
@@ -559,7 +570,8 @@ import SiteNav from '../components/SiteNav.astro'
       padding: 6px 20px 0;
     }
 
-    .card--wide .card-cta {
+    .calendar-actions {
+      grid-column: 1 / -1;
       padding: 12px 20px 16px;
     }
   }

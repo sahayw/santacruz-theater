@@ -133,6 +133,42 @@ export function todayIso(now = new Date()) {
   return now.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
 }
 
+function daysInMonth(year: number, month1Based: number) {
+  return new Date(Date.UTC(year, month1Based, 0)).getUTCDate()
+}
+
+/** `iso` shifted by `months`, clamped to the target month's last day. */
+export function addIsoMonths(iso: string, months: number) {
+  const [ys, ms, ds] = iso.split('-')
+  const year = Number(ys)
+  const month = Number(ms)
+  const day = Number(ds)
+  if (!year || !month || !day) return iso
+  const targetIndex = month - 1 + months
+  const targetYear = year + Math.floor(targetIndex / 12)
+  const targetMonthIndex = ((targetIndex % 12) + 12) % 12
+  const targetMonth = targetMonthIndex + 1
+  const targetDay = Math.min(day, daysInMonth(targetYear, targetMonth))
+  return `${targetYear.toString().padStart(4, '0')}-${targetMonth
+    .toString()
+    .padStart(2, '0')}-${targetDay.toString().padStart(2, '0')}`
+}
+
+/** End date (inclusive) for an upcoming-months window that starts on `today`. */
+export function upcomingWindowEndIso(today = todayIso(), months = 3) {
+  return addIsoMonths(today, months)
+}
+
+/** Any performance on or after `today` and on or before `today + months`. */
+export function runHasUpcomingWindowPerformance(
+  run: Pick<Run, 'performances'>,
+  today = todayIso(),
+  months = 3
+) {
+  const end = upcomingWindowEndIso(today, months)
+  return run.performances.some((p) => p.date >= today && p.date <= end)
+}
+
 /** What a production still lacks; none once its last performance is before `today`. */
 export function runGaps(run: Run, today = todayIso()): Gap[] {
   const dates = run.performances.map((p) => p.date).sort()

@@ -1,5 +1,6 @@
 ---
-// Production directory and detail page — /productions lists every run,
+// Production directory and detail page — /productions lists upcoming shows in a rolling
+// three-month window,
 // /productions?id=<bare id> shows one with its complete performance schedule, and
 // /productions?company=<organizer id> one organizer's productions. Deliberately not in the
 // nav or on the home page: /calendar is the browsing surface; this is the stable
@@ -9,18 +10,11 @@ import BaseHead from '../components/BaseHead.astro'
 import SiteNav from '../components/SiteNav.astro'
 import PageBar from '../components/PageBar.astro'
 import AddToCalendar from '../components/AddToCalendar.astro'
-import { companies, getShows, venues } from '../lib/data.ts'
-import { allOrganizers, majors, organizerName, recordOrganizerIds } from '../lib/organizers.ts'
-import { runPlace } from '../lib/venues.ts'
-import { fmtAudDateRange } from '../lib/audition-format.ts'
-import {
-  PRODUCTION_VIEW_CSS,
-  genrePipHtml,
-  recordDetailHtml,
-  sortPerformances
-} from '../lib/production-view.ts'
-import { bareId } from '../lib/calendar-model.ts'
-import type { Run } from '../types.ts'
+import ProductionRunCard from '../components/ProductionRunCard.astro'
+import { companies, getShows } from '../lib/data.ts'
+import { allOrganizers, majors } from '../lib/organizers.ts'
+import { runHasUpcomingWindowPerformance, todayIso } from '../lib/data-rules.ts'
+import { PRODUCTION_VIEW_CSS, sortPerformances } from '../lib/production-view.ts'
 
 const byDateTime = (a: { date: string; time: string }, b: { date: string; time: string }) =>
   (a.date + a.time).localeCompare(b.date + b.time)
@@ -29,6 +23,9 @@ const runs = (await getShows())
   .filter((r) => r.performances.length)
   .map((r) => ({ ...r, performances: sortPerformances(r.performances) }))
   .sort((a, b) => byDateTime(a.performances[0], b.performances[0]))
+const buildToday = todayIso()
+const upcomingRuns = runs.filter((r) => runHasUpcomingWindowPerformance(r, buildToday, 3))
+const hiddenByDefaultRuns = runs.filter((r) => !runHasUpcomingWindowPerformance(r, buildToday, 3))
 
 // ?company= can name any organizer, or "other" (everyone who isn't a major); the names
 // and logos let the page header show the selected one.
@@ -51,24 +48,20 @@ const organizerSites = JSON.stringify(
     ])
   )
 )
-function summaryMeta(r: Run) {
-  const name = organizerName(recordOrganizerIds(r.company, r.organizers), companies)
-  return [name, runPlace(r, venues)?.name ?? r.venue, r.price].filter(Boolean).join(' · ')
-}
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <BaseHead
-      title="Productions — Santa Cruz Theater"
-      description="Every production on the Santa Cruz Theater calendar, with its full performance schedule."
+      title="Upcoming Shows — Santa Cruz Theater"
+      description="Upcoming Santa Cruz County live theater plays and musicals over the next three months."
       canonicalPath="/productions"
     />
   </head>
   <body>
     <SiteNav subscribe={{ list: 'performances', from: 'productions' }} />
-    <PageBar title="Productions" />
+    <PageBar title="Upcoming Shows" />
 
     <main
       class="runs-page"
@@ -78,63 +71,31 @@ function summaryMeta(r: Run) {
     >
       <div class="page-intro">
         <p class="page-subtitle" id="page-subtitle">
-          Every production on the <a href="/calendar">calendar</a>, with its full schedule
+          Santa Cruz County plays and musicals with performances in the next three months
         </p>
         <span class="page-count" id="filter-count" aria-live="polite"></span>
       </div>
 
       <div class="run-list" id="run-list">
-        {
-          runs.map((r) => {
-            const lastDate = r.performances.at(-1)!.date
-            return (
-              <div
-                class="run-card"
-                data-id={bareId(r.id)}
-                data-organizers={recordOrganizerIds(r.company, r.organizers).join(' ')}
-                data-latest-date={lastDate}
-              >
-                <button class="run-summary" aria-expanded="false">
-                  <div class="run-main">
-                    <div class="run-title-row">
-                      <span class="run-title">{r.show}</span>
-                      {r.genre.map((g) => (
-                        <Fragment set:html={genrePipHtml(g)} />
-                      ))}
-                    </div>
-                    <div class="run-meta-row">{summaryMeta(r)}</div>
-                  </div>
-                  <div class="run-aside">
-                    <span class="run-past-pip" aria-hidden="true">
-                      Past
-                    </span>
-                    <span class="run-date-range">{fmtAudDateRange(r.performances)}</span>
-                    <span class="run-chevron" aria-hidden="true" />
-                  </div>
-                </button>
-
-                <div
-                  class="run-detail"
-                  hidden
-                  set:html={recordDetailHtml(r, { withAdd: true, eventId: bareId })}
-                />
-              </div>
-            )
-          })
-        }
+        {upcomingRuns.map((r) => <ProductionRunCard run={r} />)}
         <div class="run-empty" id="run-empty" hidden>
           <span id="run-empty-text"></span>
           <button type="button" class="empty-past" id="run-empty-past" hidden>
-            Show past productions
+            Show all productions
           </button>
         </div>
       </div>
 
       <button type="button" class="past-toggle" id="past-toggle" hidden></button>
 
+      <template id="run-cards-hidden-by-default">
+        {hiddenByDefaultRuns.map((r) => <ProductionRunCard run={r} />)}
+      </template>
+
       <div class="run-not-found" id="run-not-found" hidden>
-        That production isn't listed. <a href="/productions">See all productions</a> or the
-        <a href="/calendar">calendar</a>.
+        That production isn't listed. <a href="/productions?show=all">See all productions</a> or the <a
+          href="/calendar">calendar</a
+        >.
       </div>
     </main>
 
@@ -145,21 +106,43 @@ function summaryMeta(r: Run) {
 <script is:inline>
   // Today in Santa Cruz — the same date as todayIso() in src/lib/data-rules.ts
   const TODAY = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })
+  const windowEnd = (start) => {
+    const [y, m, d] = start.split('-').map(Number)
+    if (!y || !m || !d) return start
+    const target = new Date(Date.UTC(y, m - 1 + 3, 1))
+    const endDay = new Date(
+      Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)
+    ).getUTCDate()
+    const day = Math.min(d, endDay)
+    const mm = String(target.getUTCMonth() + 1).padStart(2, '0')
+    return `${target.getUTCFullYear()}-${mm}-${String(day).padStart(2, '0')}`
+  }
+  const WINDOW_END = windowEnd(TODAY)
   const cards = Array.from(document.querySelectorAll('.run-card'))
+  const hiddenTemplate = document.getElementById('run-cards-hidden-by-default')
+  if (hiddenTemplate) {
+    cards.push(
+      ...Array.from(hiddenTemplate.content.querySelectorAll('.run-card')).map((c) =>
+        c.cloneNode(true)
+      )
+    )
+  }
+  const runList = document.getElementById('run-list')
+  const emptyEl = document.getElementById('run-empty')
   const page = document.querySelector('.runs-page')
   const MAJORS = page.dataset.majors.split(' ')
   const NAMES = JSON.parse(page.dataset.names)
   const SITES = JSON.parse(page.dataset.sites)
   const countEl = document.getElementById('filter-count')
-  const emptyEl = document.getElementById('run-empty')
   const emptyText = document.getElementById('run-empty-text')
   const emptyPast = document.getElementById('run-empty-past')
   const pastToggle = document.getElementById('past-toggle')
   const subtitleEl = document.getElementById('page-subtitle')
   const DEFAULT_SUBTITLE = subtitleEl.innerHTML
 
-  // ?company=<organizer id> (or "other" for the Other group) and ?show=all (past productions
-  // too) come from the address; the company cards on /companies link here.
+  // ?company=<organizer id> (or "other" for the Other group) and ?show=all (all productions,
+  // outside the three-month window too) come from the address; the company cards on
+  // /companies link here.
   const params = new URLSearchParams(location.search)
   const co =
     params.get('company') === 'other' || NAMES[params.get('company')] ? params.get('company') : ''
@@ -168,6 +151,11 @@ function summaryMeta(r: Run) {
   if (co) document.querySelector('.nav-cta').style.display = 'none'
 
   const isPast = (card) => card.dataset.latestDate < TODAY
+  const isUpcomingWindow = (card) =>
+    Array.from(card.querySelectorAll('.perf-row')).some((row) => {
+      const date = row.dataset.date
+      return date >= TODAY && date <= WINDOW_END
+    })
   cards.forEach((card) => {
     if (isPast(card)) card.classList.add('past')
     // Dim individual past performances in the schedule
@@ -193,29 +181,34 @@ function summaryMeta(r: Run) {
 
   function render() {
     const mine = cards.filter((c) => matchesCompany(c, co))
-    const shown = showAll ? mine : mine.filter((c) => !isPast(c))
+    const shown = showAll ? mine : mine.filter(isUpcomingWindow)
     cards.forEach((card) => {
       setOpen(card, false)
-      card.style.display = shown.includes(card) ? '' : 'none'
+      if (shown.includes(card)) {
+        if (!card.isConnected) runList.insertBefore(card, emptyEl)
+        card.style.display = ''
+      } else if (card.isConnected) {
+        card.remove()
+      }
     })
-    const hasPast = mine.some(isPast)
+    const hasMore = mine.some((c) => !shown.includes(c))
     const message = shown.length
       ? ''
       : mine.length
-        ? 'No upcoming productions.'
+        ? 'No upcoming shows in the next three months.'
         : 'No productions recorded.'
-    const offerPast = !shown.length && hasPast
+    const offerPast = !shown.length && hasMore
     countEl.textContent = shown.length
-      ? `${shown.length} ${shown.length === 1 ? 'production' : 'productions'}`
+      ? `${shown.length} ${shown.length === 1 ? 'show' : 'shows'}`
       : ''
     // With one company selected the note sits beside its logo; otherwise it replaces the list
     const inHeader = showCompanyHeader(message, offerPast)
     emptyEl.hidden = !message || inHeader
     emptyText.textContent = message
     emptyPast.hidden = !offerPast
-    // Past productions toggle under the list, when there is a list
-    pastToggle.hidden = !shown.length || !hasPast
-    pastToggle.textContent = showAll ? 'Hide past productions' : 'Show past productions'
+    // All-productions toggle under the list, when there is a list
+    pastToggle.hidden = !shown.length || !hasMore
+    pastToggle.textContent = showAll ? 'Hide past and later productions' : 'Show all productions'
   }
 
   function setShowAll(value) {
@@ -272,7 +265,7 @@ function summaryMeta(r: Run) {
       subtitleEl.append(a)
     } else subtitleEl.append(el)
     if (message) {
-      // The whole box is the control when there are past productions to show
+      // The whole box is the control when more productions can be shown
       const note = document.createElement(offerPast ? 'button' : 'span')
       note.className = 'company-note'
       note.append(message)
@@ -281,7 +274,7 @@ function summaryMeta(r: Run) {
         note.addEventListener('click', () => setShowAll(true))
         const link = document.createElement('span')
         link.className = 'empty-past'
-        link.textContent = 'Show past productions'
+        link.textContent = 'Show all productions'
         note.append(link)
       }
       subtitleEl.append(note)
@@ -293,8 +286,9 @@ function summaryMeta(r: Run) {
   const deepId = params.get('id')
   if (deepId) {
     document.querySelector('.page-intro').style.display = 'none'
-    document.getElementById('page-bar-title').textContent = 'Production'
+    document.getElementById('page-bar-title').textContent = 'Show'
     const deepCard = cards.find((c) => c.dataset.id === deepId)
+    if (deepCard && !deepCard.isConnected) runList.insertBefore(deepCard, emptyEl)
     cards.forEach((c) => {
       if (c !== deepCard) c.style.display = 'none'
     })
@@ -308,11 +302,11 @@ function summaryMeta(r: Run) {
     pastToggle.addEventListener('click', () => setShowAll(!showAll))
   }
 
-  document.querySelectorAll('.run-summary').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const card = btn.closest('.run-card')
-      setOpen(card, !card.classList.contains('open'))
-    })
+  runList.addEventListener('click', (event) => {
+    const btn = event.target.closest('.run-summary')
+    if (!btn) return
+    const card = btn.closest('.run-card')
+    setOpen(card, !card.classList.contains('open'))
   })
 </script>
 

@@ -71,6 +71,10 @@ import SiteNav from '../components/SiteNav.astro'
             <span class="card-cta">Explore &rarr;</span>
           </a>
 
+          <p class="calendar-side-link">
+            <a href="/productions">Upcoming shows</a>
+          </p>
+
           <a href="/companies" class="section-card card--sub">
             <div class="card-accent"></div>
             <div class="card-icon">
@@ -429,6 +433,20 @@ import SiteNav from '../components/SiteNav.astro'
     white-space: nowrap;
   }
 
+  .calendar-side-link {
+    grid-column: 1 / -1;
+    text-align: right;
+    margin-top: -20px;
+    margin-bottom: 4px;
+    font-size: 12px;
+  }
+
+  .calendar-side-link a {
+    color: rgba(255, 255, 255, 0.72);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   /* ── PAGE FOOTER (photo credit) ── */
   .page-footer {
     display: flex;
@@ -480,6 +498,13 @@ import SiteNav from '../components/SiteNav.astro'
     .cards-grid {
       grid-template-columns: 1fr;
       gap: 20px;
+    }
+
+    .calendar-side-link {
+      margin-top: -8px;
+      margin-bottom: 0;
+      text-align: left;
+      padding-left: 20px;
     }
 
     /* Stacked cards: icon and title share a row to save vertical space; the Calendar card's

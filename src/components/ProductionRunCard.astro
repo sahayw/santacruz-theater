@@ -1,0 +1,48 @@
+---
+import { companies, venues } from '../lib/data.ts'
+import { organizerName, recordOrganizerIds } from '../lib/organizers.ts'
+import { runPlace } from '../lib/venues.ts'
+import { fmtAudDateRange } from '../lib/audition-format.ts'
+import { genrePipHtml, recordDetailHtml } from '../lib/production-view.ts'
+import { bareId } from '../lib/calendar-model.ts'
+import type { Run } from '../types.ts'
+
+const { run } = Astro.props as { run: Run }
+const organizers = recordOrganizerIds(run.company, run.organizers)
+const summary = [
+  organizerName(organizers, companies),
+  runPlace(run, venues)?.name ?? run.venue,
+  run.price
+]
+  .filter(Boolean)
+  .join(' · ')
+const lastDate = run.performances.at(-1)?.date ?? ''
+---
+
+<div
+  class="run-card"
+  data-id={bareId(run.id)}
+  data-organizers={organizers.join(' ')}
+  data-latest-date={lastDate}
+>
+  <button class="run-summary" aria-expanded="false">
+    <div class="run-main">
+      <div class="run-title-row">
+        <span class="run-title">{run.show}</span>
+        {run.genre.map((g) => <Fragment set:html={genrePipHtml(g)} />)}
+      </div>
+      <div class="run-meta-row">{summary}</div>
+    </div>
+    <div class="run-aside">
+      <span class="run-past-pip" aria-hidden="true"> Past </span>
+      <span class="run-date-range">{fmtAudDateRange(run.performances)}</span>
+      <span class="run-chevron" aria-hidden="true"></span>
+    </div>
+  </button>
+
+  <div
+    class="run-detail"
+    hidden
+    set:html={recordDetailHtml(run, { withAdd: true, eventId: bareId })}
+  />
+</div>

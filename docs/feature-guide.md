@@ -98,11 +98,12 @@ One content model for eight views (the record and editor Preview share a column)
 
 ### Productions — `/productions`
 
-Every production with its full schedule ([fields](#how-a-production-is-displayed)).
+Upcoming Santa Cruz County live-theater shows, with each production's full schedule ([fields](#how-a-production-is-displayed)).
 
-- Upcoming only by default; **Show past productions** adds the rest (`?show=all`), **Hide past productions** undoes it.
+- Default list: productions with at least one performance from today through the next three months (Santa Cruz date). The static page built for crawlers uses that same window at build time.
+- **Show all productions** adds everything (`?show=all`), **Hide past and later productions** returns to the three-month view.
 - `?company=<organizer id>`: one organizer's productions (`other` = everyone but the four majors). A co-production shows under each organizer. `/companies` cards link here.
-- With one organizer selected, the intro shows its logo (or name), linked to the company's website. If nothing is listed, a box says "No upcoming productions" (with **Show past productions**) or "No productions recorded".
+- With one organizer selected, the intro shows its logo (or name), linked to the company's website. If nothing is listed, a box says "No upcoming shows in the next three months" (with **Show all productions**) or "No productions recorded".
 - `?id=`: one production, expanded, alone.
 - Not in the nav. Reached from `/companies`, a card's **All dates** link, subscribed-calendar events, and Performance updates emails.
 

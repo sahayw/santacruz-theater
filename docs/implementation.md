@@ -602,13 +602,19 @@ filters match on it:
 `/productions` (`src/pages/productions.astro`) lists runs that have
 performances, with the full schedule: index, filter, `?id=` deep link and
 `?company=`, like `/events`. It is deliberately not in `SiteNav`'s links. It is
-the page link in performance events, the calendar's **All dates** link, and
-the link on email cards.
+the page link in performance events, the calendar's **All dates** link, a quiet
+home-page link (`/`), and the link on email cards.
 
 - **No filter controls.** Its script reads `?company=` and `?show=all`, and
   renders the header (a single organizer's logo, built as on its `/companies`
   card, with the nothing-to-list note beside it) from data attributes on
   `.runs-page`.
+- **Default list window**: build output renders only runs with at least one
+  performance in `[today, today + 3 months]` using Santa Cruz local date
+  (`todayIso()` + `runHasUpcomingWindowPerformance()` in
+  `src/lib/data-rules.ts`). The page script computes the same rolling window for
+  visitors and can add the other runs from a `<template>` when `?show=all` is
+  active.
 - **Page bar**: the dark bar under the nav, styled like the calendar's: just
   the title (`#page-bar-title`, the page's `h1`). It also styles `.page-intro`
   (description and `.page-count`) under the bar. Pages offset their content by

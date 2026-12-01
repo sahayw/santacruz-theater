@@ -618,8 +618,8 @@ home-page link (`/`), and the link on email cards.
 - **Page bar**: the dark bar under the nav, styled like the calendar's: just
   the title (`#page-bar-title`, the page's `h1`). It also styles `.page-intro`
   (description and `.page-count`) under the bar. Pages offset their content by
-  `--nav-h` + `--page-bar-h`. The `?id=` deep link hides the intro and
-  retitles the bar.
+  `--nav-h` + `--page-bar-h`. The page script updates the title for `?show=all`;
+  the `?id=` deep link hides the intro and retitles the bar.
 
 ## 8. Calendar feeds
 

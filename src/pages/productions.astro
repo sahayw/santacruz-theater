@@ -210,7 +210,7 @@ const organizerSites = JSON.stringify(
     emptyPast.hidden = !offerPast
     // All-productions toggle under the list, when there is a list
     pastToggle.hidden = !shown.length || !hasMore
-    pastToggle.textContent = showAll ? 'Hide past and later productions' : 'Show all productions'
+    pastToggle.textContent = showAll ? 'Show upcoming only' : 'Show all productions'
   }
 
   function setShowAll(value) {

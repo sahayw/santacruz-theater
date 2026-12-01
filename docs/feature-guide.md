@@ -101,7 +101,7 @@ One content model for eight views (the record and editor Preview share a column)
 Upcoming Santa Cruz County live-theater shows, with each production's full schedule ([fields](#how-a-production-is-displayed)).
 
 - Default list: productions with at least one performance from today through the next three months (Santa Cruz date). The static page built for crawlers uses that same window at build time.
-- **Show all productions** lists everything under **All Shows** (`?show=all`); **Show upcoming only** returns to **Upcoming Shows**.
+- **Show all productions** lists all upcoming productions (`?show=all`). **Show also past shows** adds past productions below them (`?show=all&past=1`). Each group is ordered by first performance date. **Show upcoming only** returns to the three-month view.
 - `?company=<organizer id>`: one organizer's productions (`other` = everyone but the four majors). A co-production shows under each organizer. `/companies` cards link here.
 - With one organizer selected, the intro shows its logo (or name), linked to the company's website. If nothing is listed, a box says "No upcoming shows in the next three months" (with **Show all productions**) or "No productions recorded".
 - `?id=`: one production, expanded, alone.

@@ -285,6 +285,63 @@
         "singing": "One-minute cut of song with backing track"
       },
       "noticeUrl": "https://www.renegadetheaterco.org/show/come-from-away"
+    },
+    {
+      "id": "activity-1796318775438",
+      "type": "audition",
+      "dates": [
+        {
+          "id": "session-1796318775438",
+          "date": "2026-12-07",
+          "startTime": "17:30",
+          "endTime": "21:00",
+          "location": {
+            "name": "Renegade Theater Co",
+            "address": "303 Potrero St Unit 33, Santa Cruz, CA 95060"
+          },
+          "room": "Suite 33",
+          "notes": "Individual Auditions"
+        },
+        {
+          "id": "session-1796319017936",
+          "date": "2026-12-08",
+          "startTime": "17:30",
+          "endTime": "21:00",
+          "location": {
+            "name": "Renegade Theater Co",
+            "address": "303 Potrero St Unit 33, Santa Cruz, CA 95060"
+          },
+          "room": "Suite 33",
+          "notes": "Individual Auditions"
+        },
+        {
+          "id": "session-1796319070568",
+          "date": "2026-12-09",
+          "startTime": "17:30",
+          "endTime": "21:00",
+          "location": {
+            "name": "Renegade Theater Co",
+            "address": "303 Potrero St Unit 33, Santa Cruz, CA 95060"
+          },
+          "room": "Suite 33",
+          "notes": "Callbacks (invitation only)"
+        }
+      ],
+      "rolesAvailable": [
+        {
+          "role": "",
+          "type": "lead",
+          "gender": "any"
+        }
+      ],
+      "createdAt": "2026-12-03T17:26:15.438Z",
+      "updatedAt": "2026-12-03T17:33:33.905Z",
+      "rehearsalStart": "2027-01-03",
+      "noticeUrl": "https://www.renegadetheaterco.org/show/romeo-+-juliet",
+      "productionId": "run-1792107167079",
+      "prep": {
+        "acting": "Please prepare one 60 second monologue from any of Shakespeare's plays"
+      }
     }
   ]
 }

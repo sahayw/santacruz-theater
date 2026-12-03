@@ -327,15 +327,9 @@
           "notes": "Callbacks (invitation only)"
         }
       ],
-      "rolesAvailable": [
-        {
-          "role": "",
-          "type": "lead",
-          "gender": "any"
-        }
-      ],
+      "rolesAvailable": [],
       "createdAt": "2026-12-03T17:26:15.438Z",
-      "updatedAt": "2026-12-03T17:33:33.905Z",
+      "updatedAt": "2026-12-03T17:36:16.734Z",
       "rehearsalStart": "2027-01-03",
       "noticeUrl": "https://www.renegadetheaterco.org/show/romeo-+-juliet",
       "productionId": "run-1792107167079",

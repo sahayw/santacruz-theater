@@ -605,20 +605,23 @@ performances, with the full schedule: index, filter, `?id=` deep link and
 the page link in performance events, the calendar's **All dates** link, a quiet
 home-page link (`/`), and the link on email cards.
 
-- Its script reads `?company=`, `?show=all`, and `?past=1`, and
+- Its script reads `?company=`, `?window=3`, `?show=all`, and `?past=1`, and
   renders the header (a single organizer's logo, built as on its `/companies`
   card, with the nothing-to-list note beside it) from data attributes on
   `.runs-page`.
-- **Default list window**: build output renders only runs with at least one
-  performance in `[today, today + 3 months]` using Santa Cruz local date
-  (`todayIso()` + `runHasUpcomingWindowPerformance()` in
-  `src/lib/data-rules.ts`). The page script computes the same rolling window for
-  visitors and adds other runs from a `<template>` for all upcoming or past shows.
+- **Default list**: build output renders runs with at least one performance
+  today or later in Santa Cruz local date. The page script applies the
+  three-month window only when `?window=3` is present; the home-page **Upcoming
+  shows** link uses this parameter. Company links show all upcoming runs.
+  Past runs are added from a `<template>` when `?past=1` is active. The
+  three-month window uses `runHasUpcomingWindowPerformance()` in
+  `src/lib/data-rules.ts`.
 - **Page bar**: the dark bar under the nav, styled like the calendar's: just
   the title (`#page-bar-title`, the page's `h1`). It also styles `.page-intro`
   (description and `.page-count`) under the bar. Pages offset their content by
-  `--nav-h` + `--page-bar-h`. The page script updates the title for `?show=all`;
-  the `?id=` deep link hides the intro and retitles the bar.
+  `--nav-h` + `--page-bar-h`. The page script updates the title for `?window=3`,
+  `?past=1`, and company views; the `?id=` deep link hides the intro and retitles
+  the bar.
 
 ## 8. Calendar feeds
 

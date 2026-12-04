@@ -317,7 +317,7 @@ const organizerSites = JSON.stringify(
         note.addEventListener('click', () => (offerPast ? setShowPast(true) : setShowWindow(false)))
         const link = document.createElement('span')
         link.className = 'empty-past'
-        link.textContent = offerPast ? 'Show also past shows' : 'Show all upcoming shows'
+        link.textContent = offerPast ? 'Show past shows' : 'Show all upcoming shows'
         note.append(link)
       }
       subtitleEl.append(note)

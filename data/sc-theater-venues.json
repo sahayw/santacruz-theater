@@ -9,11 +9,12 @@
     { "code": "BroadwayPH", "name": "The Broadway Playhouse",         "address": "526 Broadway, Santa Cruz, CA 95060",                "website": "https://westperformingarts.com/the-broadway-playhouse" },
     { "code": "SV-Landing", "name": "The Landing, SV",                "address": "251B Kings Village Rd, Scotts Valley, CA 95066",    "website": "https://thelandingsv.org" },
     { "code": "LN",         "name": "London Nelson Community Center", "address": "301 Center St, Santa Cruz, CA 95060",               "website": "https://www.santacruzca.gov/Government/City-Departments/Parks-Recreation/Community-Spaces/London-Nelson-Community-Center" },
-    { "code": "Satori",     "name": "Satori Arts",                    "address": "815 Almar Ave Unit 9, Santa Cruz, CA 95060",        "website": "https://www.satoriarts.org/events" },
-    { "code": "Scratch",    "name": "Scratch Studios",                "address": "02B 303 Potrero St, Santa Cruz, CA 95060",          "website": "https://scratchsantacruz.com" },
+    { "code": "Scratch",    "name": "Scratch Studios",                "address": "303 Potrero St, Unit 2B, Santa Cruz, CA 95060",     "website": "https://scratchsantacruz.com" },
+    { "code": "Renegade",   "name": "Renegade Theater Co",            "address": "303 Potrero St, Unit 33, Santa Cruz, CA 95060",     "website": "https://www.renegadetheaterco.org/" },
     { "code": "StA",        "name": "St Andrews Hall",                "address": "101 Riverside Ave, Ben Lomond, CA 95005",           "website": "https://saintandrewsbenlomond.org" },
     { "code": "SVHS",       "name": "Scotts Valley High School",      "address": "555 Glenwood Dr, Scotts Valley, CA 95066" },
     { "code": "UCSC-TA",    "name": "UCSC Theater Arts Center",       "address": "1156 High St, Santa Cruz, CA 95064",                "website": "https://play.ucsc.edu/news-events/" },
-    { "code": "CBB",        "name": "Cabrillo Black Box Theater",     "address": "6500 Soquel Dr, Aptos, CA 95003",                   "website": "https://www.cabrillo.edu/vapa/#events" }
+    { "code": "CBB",        "name": "Cabrillo Black Box Theater",     "address": "6500 Soquel Dr, Aptos, CA 95003",                   "website": "https://www.cabrillo.edu/vapa/#events" },
+    { "code": "Satori",     "name": "Satori Arts",                    "address": "815 Almar Ave Unit 9, Santa Cruz, CA 95060",        "website": "https://www.satoriarts.org/events" }
   ]
 }

@@ -295,47 +295,36 @@
           "date": "2026-12-07",
           "startTime": "17:30",
           "endTime": "21:00",
-          "location": {
-            "name": "Renegade Theater Co",
-            "address": "303 Potrero St Unit 33, Santa Cruz, CA 95060"
-          },
-          "room": "Suite 33",
-          "notes": "Individual Auditions"
+          "notes": "Individual Auditions",
+          "venue": "Renegade"
         },
         {
           "id": "session-1796319017936",
           "date": "2026-12-08",
           "startTime": "17:30",
           "endTime": "21:00",
-          "location": {
-            "name": "Renegade Theater Co",
-            "address": "303 Potrero St Unit 33, Santa Cruz, CA 95060"
-          },
-          "room": "Suite 33",
-          "notes": "Individual Auditions"
+          "notes": "Individual Auditions",
+          "venue": "Renegade"
         },
         {
           "id": "session-1796319070568",
           "date": "2026-12-09",
           "startTime": "17:30",
           "endTime": "21:00",
-          "location": {
-            "name": "Renegade Theater Co",
-            "address": "303 Potrero St Unit 33, Santa Cruz, CA 95060"
-          },
-          "room": "Suite 33",
-          "notes": "Callbacks (invitation only)"
+          "notes": "Callbacks (invitation only)",
+          "venue": "Renegade"
         }
       ],
       "rolesAvailable": [],
       "createdAt": "2026-12-03T17:26:15.438Z",
-      "updatedAt": "2026-12-03T17:36:16.734Z",
+      "updatedAt": "2026-12-04T11:57:58.914Z",
       "rehearsalStart": "2027-01-03",
       "noticeUrl": "https://www.renegadetheaterco.org/show/romeo-+-juliet",
       "productionId": "run-1792107167079",
       "prep": {
         "acting": "Please prepare one 60 second monologue from any of Shakespeare's plays"
-      }
+      },
+      "notes": "Seeking actors ages 16 and up for a female led cast! Modern Romeo & Juliet as you've never seen it before!\n\n**NO SHAKESPEARE EXPERIENCE NECESSARY"
     }
   ]
 }

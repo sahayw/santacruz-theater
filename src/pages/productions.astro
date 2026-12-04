@@ -230,8 +230,9 @@ const organizerSites = JSON.stringify(
     emptyText.textContent = message
     emptyPast.hidden = !offerAll && !offerPast
     emptyPast.textContent = offerPast ? 'Show also past shows' : 'Show all upcoming shows'
-    allToggle.hidden = !showWindow || !hasMore
-    pastToggle.hidden = showWindow || !past.length
+    allToggle.hidden = !showWindow
+    allToggle.textContent = 'Show all upcoming shows'
+    pastToggle.hidden = !past.length || (!shown.length && offerPast)
     pastToggle.textContent = showPast ? 'Show upcoming only' : 'Show also past shows'
   }
 

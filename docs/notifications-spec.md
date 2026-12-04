@@ -302,8 +302,10 @@ Terminology: the **year view** and the **month view** (larger screens) or
 ## `/events` and `/productions`
 
 - `/productions` has a dark bar like the calendar's: just the title.
-  It has no filters and no subscribe button: `?company=` and `?show=all`
-  in the address, and a Show past productions link.
+  `?company=` filters by organizer, `?window=3` limits results to three
+  months, and `?past=1` adds past productions. The home-page link uses
+  `?window=3`; company links show all upcoming productions. The nav has no
+  subscribe button.
 - `/events` has a heading, then a filter row with the count and Add to my
   calendar on the right. Subscribing is the nav link, not a form on the
   page.

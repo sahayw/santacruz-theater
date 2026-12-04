@@ -100,12 +100,14 @@ One content model for eight views (the record and editor Preview share a column)
 
 Upcoming Santa Cruz County live-theater shows, with each production's full schedule ([fields](#how-a-production-is-displayed)).
 
-- Default list: productions with at least one performance from today through the next three months (Santa Cruz date). The static page built for crawlers uses that same window at build time.
-- **Show all productions** lists all upcoming productions (`?show=all`). **Show also past shows** adds past productions below them (`?show=all&past=1`). Each group is ordered by first performance date. **Show upcoming only** returns to the three-month view.
-- `?company=<organizer id>`: one organizer's productions (`other` = everyone but the four majors). A co-production shows under each organizer. `/companies` cards link here.
-- With one organizer selected, the intro shows its logo (or name), linked to the company's website. If nothing is listed, a box says "No upcoming shows in the next three months" (with **Show all productions**) or "No productions recorded".
+- Default list: all productions with at least one performance today or later (Santa Cruz date). The static page includes all upcoming productions.
+- The home-page **Upcoming shows** link adds `?window=3` to show productions with performances in the next three months. **Show all upcoming shows** removes that window.
+- **Show also past shows** adds past productions below upcoming ones (`?past=1`). Each group is ordered by first performance date. **Show upcoming only** hides past productions.
+- `?company=<organizer id>`: one organizer's upcoming productions without a three-month limit (`other` = everyone but the four majors). A co-production shows under each organizer. `/companies` cards link here.
+- `?show=all` is an alias for all upcoming productions, used by links to the list.
+- With one organizer selected, the intro shows its logo (or name), linked to the company's website. If none are upcoming, it offers to show past productions or says "No productions recorded".
 - `?id=`: one production, expanded, alone.
-- Not in the nav. Reached from `/companies`, a card's **All dates** link, subscribed-calendar events, and Performance updates emails.
+- Not in the nav. Reached from the home page, `/companies`, a card's **All dates** link, subscribed-calendar events, and Performance updates emails.
 
 ---
 

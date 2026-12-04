@@ -1,6 +1,6 @@
 ---
-// Production directory and detail page — /productions lists upcoming shows in a rolling
-// three-month window,
+// Production directory and detail page — /productions lists all upcoming shows,
+// /productions?window=3 limits the list to a rolling three-month window,
 // /productions?id=<bare id> shows one with its complete performance schedule, and
 // /productions?company=<organizer id> one organizer's productions. It is also the stable
 // destination for calendar-event page links, the calendar's "All dates" links and email
@@ -23,8 +23,8 @@ const runs = (await getShows())
   .map((r) => ({ ...r, performances: sortPerformances(r.performances) }))
   .sort((a, b) => byDateTime(a.performances[0], b.performances[0]))
 const buildToday = todayIso()
-const upcomingRuns = runs.filter((r) => runHasUpcomingWindowPerformance(r, buildToday, 3))
-const hiddenByDefaultRuns = runs.filter((r) => !runHasUpcomingWindowPerformance(r, buildToday, 3))
+const upcomingRuns = runs.filter((r) => r.performances.at(-1)!.date >= buildToday)
+const pastRuns = runs.filter((r) => r.performances.at(-1)!.date < buildToday)
 
 // ?company= can name any organizer, or "other" (everyone who isn't a major); the names
 // and logos let the page header show the selected one.
@@ -54,13 +54,13 @@ const organizerSites = JSON.stringify(
   <head>
     <BaseHead
       title="Theater Productions in Santa Cruz CA"
-      description="Listing of Santa Cruz County live theater plays and musicals."
+      description="Upcoming Santa Cruz County live theater plays and musicals, with performance dates and venues."
       canonicalPath="/productions"
     />
   </head>
   <body>
     <SiteNav subscribe={{ list: 'performances', from: 'productions' }} />
-    <PageBar title="Upcoming Shows" />
+    <PageBar title="All Upcoming Shows" />
 
     <main
       class="runs-page"
@@ -70,7 +70,7 @@ const organizerSites = JSON.stringify(
     >
       <div class="page-intro">
         <p class="page-subtitle" id="page-subtitle">
-          Performances of plays and musicals in Santa Cruz County within the next three months
+          Upcoming plays and musicals in Santa Cruz County
         </p>
         <span class="page-count" id="filter-count" aria-live="polite"></span>
       </div>
@@ -80,7 +80,7 @@ const organizerSites = JSON.stringify(
         <div class="run-empty" id="run-empty" hidden>
           <span id="run-empty-text"></span>
           <button type="button" class="empty-past" id="run-empty-past" hidden>
-            Show all productions
+            Show all upcoming shows
           </button>
         </div>
       </div>
@@ -91,13 +91,12 @@ const organizerSites = JSON.stringify(
       </div>
 
       <template id="run-cards-hidden-by-default">
-        {hiddenByDefaultRuns.map((r) => <ProductionRunCard run={r} />)}
+        {pastRuns.map((r) => <ProductionRunCard run={r} />)}
       </template>
 
       <div class="run-not-found" id="run-not-found" hidden>
-        That production isn't listed. <a href="/productions?show=all">See all productions</a> or the <a
-          href="/calendar">calendar</a
-        >.
+        That production isn't listed. <a href="/productions?show=all">See all upcoming shows</a> or the
+        <a href="/calendar">calendar</a>.
       </div>
     </main>
 
@@ -142,7 +141,8 @@ const organizerSites = JSON.stringify(
   const pastToggle = document.getElementById('past-toggle')
   const subtitleEl = document.getElementById('page-subtitle')
   const pageTitle = document.getElementById('page-bar-title')
-  const DEFAULT_SUBTITLE = subtitleEl.innerHTML
+  const WINDOW_SUBTITLE =
+    'Upcoming Santa Cruz County plays and musicals within the next three months'
   const ALL_SUBTITLE = 'Upcoming Santa Cruz County plays and musicals'
   const PAST_SUBTITLE = 'Upcoming and past Santa Cruz County plays and musicals'
 
@@ -150,8 +150,12 @@ const organizerSites = JSON.stringify(
   const params = new URLSearchParams(location.search)
   const co =
     params.get('company') === 'other' || NAMES[params.get('company')] ? params.get('company') : ''
-  let showAll = params.get('show') === 'all'
-  let showPast = showAll && params.get('past') === '1'
+  let showWindow =
+    params.get('window') === '3' &&
+    !co &&
+    params.get('show') !== 'all' &&
+    params.get('past') !== '1'
+  let showPast = params.get('past') === '1'
   // A company's page isn't a calendar page: Subscribe for updates is for the calendars
   if (co) document.querySelector('.nav-cta').style.display = 'none'
 
@@ -186,16 +190,16 @@ const organizerSites = JSON.stringify(
   }
 
   function render() {
-    pageTitle.textContent = showAll
-      ? showPast
-        ? 'All Shows'
+    pageTitle.textContent = showPast
+      ? 'All Shows'
+      : showWindow
+        ? 'Upcoming Shows'
         : 'All Upcoming Shows'
-      : 'Upcoming Shows'
     const mine = cards.filter((c) => matchesCompany(c, co))
     const future = mine.filter((c) => !isPast(c))
     const past = mine.filter(isPast)
     const window = future.filter(isUpcomingWindow)
-    const shown = showAll ? (showPast ? [...future, ...past] : future) : window
+    const shown = showPast ? [...future, ...past] : showWindow ? window : future
     cards.forEach((card) => {
       setOpen(card, false)
       if (!shown.includes(card) && card.isConnected) {
@@ -206,34 +210,38 @@ const organizerSites = JSON.stringify(
       runList.insertBefore(card, emptyEl)
       card.style.display = ''
     })
-    const hasMore = future.length > window.length || past.length > 0
+    const hasMore = future.length > window.length
     const message = shown.length
       ? ''
       : mine.length
-        ? showAll
-          ? 'No upcoming shows.'
-          : 'No upcoming shows in the next three months.'
+        ? showWindow
+          ? 'No shows in the next three months.'
+          : 'No upcoming shows.'
         : 'No productions recorded.'
-    const offerAll = !shown.length && !showAll && hasMore
+    const offerAll = !shown.length && showWindow && hasMore
+    const offerPast =
+      !shown.length && !showPast && past.length > 0 && (!showWindow || future.length === 0)
     countEl.textContent = shown.length
       ? `${shown.length} ${shown.length === 1 ? 'show' : 'shows'}`
       : ''
     // With one company selected the note sits beside its logo; otherwise it replaces the list
-    const inHeader = showCompanyHeader(message, offerAll)
+    const inHeader = showCompanyHeader(message, offerAll, offerPast)
     emptyEl.hidden = !message || inHeader
     emptyText.textContent = message
-    emptyPast.hidden = !offerAll
-    allToggle.hidden = !showAll && (!shown.length || !hasMore)
-    allToggle.textContent = showAll ? 'Show upcoming only' : 'Show all productions'
-    pastToggle.hidden = !showAll || !past.length
-    pastToggle.textContent = showPast ? 'Hide past shows' : 'Show also past shows'
+    emptyPast.hidden = !offerAll && !offerPast
+    emptyPast.textContent = offerPast ? 'Show also past shows' : 'Show all upcoming shows'
+    allToggle.hidden = !showWindow
+    allToggle.textContent = 'Show all upcoming shows'
+    pastToggle.hidden = !past.length || (!shown.length && offerPast)
+    pastToggle.textContent = showPast ? 'Show upcoming only' : 'Show also past shows'
   }
 
-  function setShowAll(value) {
-    showAll = value
+  function setShowWindow(value) {
+    showWindow = value
     showPast = false
-    if (value) params.set('show', 'all')
-    else params.delete('show')
+    if (value) params.set('window', '3')
+    else params.delete('window')
+    params.delete('show')
     params.delete('past')
     updateAddress()
     render()
@@ -241,8 +249,11 @@ const organizerSites = JSON.stringify(
 
   function setShowPast(value) {
     showPast = value
-    if (value) params.set('past', '1')
-    else params.delete('past')
+    if (value) {
+      params.delete('window')
+      params.set('past', '1')
+    } else params.delete('past')
+    showWindow = false
     updateAddress()
     render()
   }
@@ -255,12 +266,12 @@ const organizerSites = JSON.stringify(
   // With one organizer selected the intro shows its logo, linked to its own website (its
   // name as a link when it has no logo), and the "nothing to list" note beside it. Returns
   // whether the intro is in company mode.
-  function showCompanyHeader(message, offerAll) {
+  function showCompanyHeader(message, offerAll, offerPast) {
     const intro = subtitleEl.parentElement
     const single = !!co && co !== 'other'
     intro.classList.toggle('page-intro--company', single)
     if (!single) {
-      subtitleEl.innerHTML = showAll ? (showPast ? PAST_SUBTITLE : ALL_SUBTITLE) : DEFAULT_SUBTITLE
+      subtitleEl.innerHTML = showPast ? PAST_SUBTITLE : showWindow ? WINDOW_SUBTITLE : ALL_SUBTITLE
       return false
     }
     const { website, logo, logoBg, logoDark, logoFill } = SITES[co]
@@ -298,15 +309,15 @@ const organizerSites = JSON.stringify(
     } else subtitleEl.append(el)
     if (message) {
       // The whole box is the control when more productions can be shown
-      const note = document.createElement(offerAll ? 'button' : 'span')
+      const note = document.createElement(offerAll || offerPast ? 'button' : 'span')
       note.className = 'company-note'
       note.append(message)
-      if (offerAll) {
+      if (offerAll || offerPast) {
         note.type = 'button'
-        note.addEventListener('click', () => setShowAll(true))
+        note.addEventListener('click', () => (offerPast ? setShowPast(true) : setShowWindow(false)))
         const link = document.createElement('span')
         link.className = 'empty-past'
-        link.textContent = 'Show all productions'
+        link.textContent = offerPast ? 'Show past shows' : 'Show all upcoming shows'
         note.append(link)
       }
       subtitleEl.append(note)
@@ -329,9 +340,11 @@ const organizerSites = JSON.stringify(
   } else {
     render()
     emptyEl.addEventListener('click', () => {
-      if (!emptyPast.hidden) setShowAll(true)
+      if (emptyPast.hidden) return
+      if (offerPast) setShowPast(true)
+      else if (offerAll) setShowWindow(false)
     })
-    allToggle.addEventListener('click', () => setShowAll(!showAll))
+    allToggle.addEventListener('click', () => setShowWindow(false))
     pastToggle.addEventListener('click', () => setShowPast(!showPast))
   }
 

@@ -1,0 +1,31 @@
+{
+  "company": "scratch",
+  "year": 2027,
+  "activities": [
+    {
+      "id": "activity-1797034067627",
+      "type": "event",
+      "title": "Shakespeare Monologue Workshop",
+      "genre": [],
+      "dates": [
+        {
+          "id": "session-1797034067627",
+          "date": "2027-01-09",
+          "startTime": "10:00",
+          "endTime": "13:00",
+          "venue": "Scratch"
+        }
+      ],
+      "createdAt": "2026-12-12T00:07:47.627Z",
+      "updatedAt": "2026-12-12T00:10:59.051Z",
+      "description": "In this workshop, Louis will coach participants through a prepared 15-20 line Shakespeare monologue using techniques rooted in his training with scansion and the Stanislavski Method. Louis believes deeply that shaping heightened texts using classical approaches is not only possible but improved when combined with contemporary acting techniques. During this workshop, each student will perform their monologue in front of the class and Louis will coach them for the benefit of everybody in the room. By the end of this workshop, students will leave with concrete tools to activate Shakespeare’s language so that it rings powerfully for contemporary listeners.",
+      "briefDescription": "Acting on the Line: Marrying Scansion with Stanislavski’s Method",
+      "cost": "$25",
+      "noticeUrl": "https://scratchsantacruz.com/workshops/",
+      "registerUrl": "https://www.signupgenius.com/go/10C0445AEA92BA5FAC61-67597104-shakespeare#/",
+      "contact": {
+        "email": "ScratchSantaCruz@gmail.com"
+      }
+    }
+  ]
+}

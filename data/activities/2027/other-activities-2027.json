@@ -1,5 +1,66 @@
 {
   "company": "other",
   "year": 2027,
-  "activities": []
+  "activities": [
+    {
+      "id": "activity-1796599120720",
+      "type": "audition",
+      "dates": [
+        {
+          "id": "session-1796599120720",
+          "date": "2027-01-26",
+          "startTime": "18:30",
+          "endTime": "21:00",
+          "venue": "CCT",
+          "room": "Lobby",
+          "notes": "ALL AUDITIONERS MUST ATTEND JANUARY 26TH OR 27TH FOR THE ENTIRE BLOCK OF TIME"
+        },
+        {
+          "id": "session-1796599276271",
+          "date": "2027-01-27",
+          "startTime": "18:30",
+          "endTime": "21:00",
+          "venue": "CCT",
+          "room": "Lobby",
+          "notes": "ALL AUDITIONERS MUST ATTEND JANUARY 26TH OR 27TH FOR THE ENTIRE BLOCK OF TIME"
+        },
+        {
+          "id": "session-1796599326987",
+          "date": "2027-01-28",
+          "startTime": "18:30",
+          "endTime": "21:00",
+          "venue": "CCT",
+          "notes": "Callbacks"
+        },
+        {
+          "id": "session-1796599358615",
+          "date": "2027-01-29",
+          "startTime": "18:30",
+          "endTime": "21:00",
+          "venue": "CCT",
+          "notes": "Callbacks"
+        }
+      ],
+      "rolesAvailable": [],
+      "createdAt": "2026-12-06T23:18:40.720Z",
+      "updatedAt": "2026-12-06T23:29:52.675Z",
+      "organizers": [
+        "cabrillo-ta"
+      ],
+      "notes": "Registration in TA-29 required. If cast, you will then be expected to register. Please do not register ahead of time, but make sure you are a current student at Cabrillo so you can register as soon as appropriate.",
+      "rehearsalStart": "2027-02-02",
+      "noticeUrl": "https://docs.google.com/forms/d/e/1FAIpQLSfQolCYLsKD4CGkkT3dEC8uogKeN1CKH43sIScXIWlnG-xEVA/viewform",
+      "productionId": "run-1796599063335",
+      "prep": {
+        "acting": "Auditions will consist of group work first. Please come dressed to move.\nCallbacks will consist of performing monologues and sides from the script. (Please read the entire script before auditioning.)",
+        "bring": [
+          "Please fill out the form at the audition notice link if you would like to audition"
+        ]
+      },
+      "contact": {
+        "name": "Andrea Hart",
+        "email": "anhart@cabrillo.edu"
+      }
+    }
+  ]
 }

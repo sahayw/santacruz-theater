@@ -19,6 +19,27 @@
         "cct"
       ],
       "updatedAt": "2026-11-04T16:32:45.571Z"
+    },
+    {
+      "id": "run-1796599063335",
+      "company": "other",
+      "showAbv": "Rhino",
+      "show": "Rhinoceros",
+      "description": "This is an absurdist play about the danger, the loneliness, the allure of group-think, mob mentality, and running headlong into the future with unexamined facts and opinions. It's incredibly timely, fast-paced and ridiculous.",
+      "genre": [
+        "Drama",
+        "Comedy"
+      ],
+      "venue": "CBB",
+      "price": "",
+      "discounts": "",
+      "infoUrl": "",
+      "ticketsUrl": "",
+      "performances": [],
+      "organizers": [
+        "cabrillo-ta"
+      ],
+      "updatedAt": "2026-12-06T23:18:23.798Z"
     }
   ]
 }

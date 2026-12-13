@@ -52,7 +52,14 @@ for (const year of yearDirs) {
   const files = readdirSync(yearDir).filter((f) => f.endsWith('.json'))
   for (const file of files) {
     const filePath = join('data/shows', year, file)
-    const raw = JSON.parse(readFileSync(join(root, filePath), 'utf8'))
+    let raw: unknown
+    try {
+      raw = JSON.parse(readFileSync(join(root, filePath), 'utf8'))
+    } catch (e) {
+      if (!(e instanceof SyntaxError)) throw e
+      ruleErrors.push(`${filePath}: JSON parse error: ${e.message}`)
+      continue
+    }
     const checked = showsFileCheck(raw, filePath, refs, today, seenPerfIds)
     ruleErrors.push(...checked.errors)
     ruleWarnings.push(...checked.warnings)

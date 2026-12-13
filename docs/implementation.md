@@ -1008,7 +1008,7 @@ missing ping always means a problem.
 - `check-reference.ts` — the companies/organizers and venue lists (below).
 - `check-shows.ts`, `check-activities.ts`, `check-services.ts` — the shared
   rules below plus structural checks. `check-activities.ts` also lists
-  one-off session locations, so regulars can be added to the venue list.
+  one-off session locations as warnings with their activity and session identifiers.
   `check-shows.ts` also checks `data/cancellations.json` (`cancellationsFileCheck()`).
 - `check-markdown.ts` — `renderMd` regression cases.
 - `check-emails.ts` — renders every email from the live data
@@ -1022,6 +1022,9 @@ missing ping always means a problem.
   at 580px.
 - `vitest run` — unit tests in `tests/`. They run against fixture data in
   `tests/fixtures/`, never live `data/`, so an editor save can't break them.
+
+All checks run even if an earlier check fails; any failure makes the command fail.
+Malformed records can prevent checks that depend on their structure.
 
 After `astro build`, `npm run build` also runs `check-feeds.ts`. It parses
 every generated `dist/**/*.ics` with `ical.js` and fails on:
@@ -1109,6 +1112,11 @@ construction):
 
 - `npm run dev` = `netlify dev` (localhost:8888): Astro plus real functions,
   so `/admin` works fully offline.
+- For browser input tests, use the Netlify URL printed at startup and verify
+  that it serves this workspace. Check for port conflicts before starting it.
+  The local editor bypasses sign-in; Save writes to local `data/`. Use unsaved
+  changes and discard them after testing. Close test tabs and stop servers
+  started for the test.
 - `npx astro dev` gives a lighter server without functions — the editor
   can't load or save there.
 - Under `netlify dev`, `data.mts` / `upload-image.mjs` use local-filesystem

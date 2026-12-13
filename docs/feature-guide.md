@@ -183,7 +183,7 @@ A card grid of county companies with logos. A card opens that company's producti
 
 Two entries are never shown publicly: **admin** (full-access emails) and **other** (data files for organizers filed under Other; admins only).
 
-The **venue list** is hand-edited too (name, address, website). Sessions at unlisted places are allowed; the build lists them so regulars can be added.
+The **venue list** is hand-edited too (name, address, website). Sessions can use one-off locations, which the build lists as warnings.
 
 `/missing-details.json` (built with the site) lists upcoming productions and open auditions/events lacking dates, tickets link, price, info link, description, location or start time; an external agent chases them.
 

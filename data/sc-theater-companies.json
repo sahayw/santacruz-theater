@@ -159,6 +159,7 @@
       "abvName": "Scratch",
       "name": "Scratch Studios",
       "onCompaniesPage": false,
+      "filedUnderOther": true,
       "website": "https://scratchsantacruz.com/",
       "logo": "/images/companies/scratch-logo.png",
       "logoBg": "#f6f4f0",
@@ -168,20 +169,6 @@
           "datasets": ["activities"]
         }
       ]
-    },
-    {
-      "id": "milo-rep",
-      "abvName": "Milo Rep",
-      "name": "Milo Rep",
-      "onCompaniesPage": false,
-      "website": "https://milorep.org/",
-      "logo": "/images/companies/milo-rep-logo.png"
-    },
-    {
-      "id": "shadow-city",
-      "abvName": "Shadow City",
-      "name": "Shadow City",
-      "filedUnderOther": true
     },
     {
       "id": "cabrillo-ta",
@@ -198,10 +185,9 @@
       "filedUnderOther": true
     },
     {
-      "id": "midsummer",
-      "abvName": "Midsummer",
-      "name": "Midsummer Ensemble",
-      "website": "https://www.midsummerensemble.com/",
+      "id": "cct",
+      "abvName": "CCT",
+      "name": "Coastal Community Theater",
       "filedUnderOther": true
     },
     {
@@ -219,6 +205,21 @@
       "filedUnderOther": true
     },
     {
+      "id": "glpc",
+      "abvName": "Good Luck",
+      "name": "Good Luck Play Club",
+      "website": "https://www.goodluckplayclub.com/",
+      "filedUnderOther": true
+    },
+    {
+      "id": "milo-rep",
+      "abvName": "Milo Rep",
+      "name": "Milo Rep",
+      "onCompaniesPage": false,
+      "website": "https://milorep.org/",
+      "logo": "/images/companies/milo-rep-logo.png"
+    },
+    {
       "id": "dor-atkinson",
       "abvName": "Dor Atkinson",
       "name": "Dor Atkinson",
@@ -226,9 +227,9 @@
       "filedUnderOther": true
     },
     {
-      "id": "cct",
-      "abvName": "CCT",
-      "name": "Coastal Community Theater",
+      "id": "shadow-city",
+      "abvName": "Shadow City",
+      "name": "Shadow City",
       "filedUnderOther": true
     },
     {

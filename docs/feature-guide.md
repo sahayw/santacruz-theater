@@ -180,6 +180,7 @@ A card grid of county companies with logos. A card opens that company's producti
 | Major             | SCS, AT, MCT, Renegade: a calendar colour; subscribers can untick them. Others always included.                   |
 | `/companies`      | Whether shown: set case by case.                                                                                  |
 | Filed under Other | An organizer without its own data files. Add an entry marked this way and editors see it in their Organizer list. |
+| Archived          | Excluded from editor access, organizer choices and record selection; historical records remain public.            |
 
 Two entries are never shown publicly: **admin** (full-access emails) and **other** (data files for organizers filed under Other; admins only).
 

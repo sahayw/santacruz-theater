@@ -21,6 +21,7 @@ import {
 } from '/admin/data-rules.js'
 import { createIdGenerator, ensureSessionIds } from '/admin/occurrence-ids.js'
 import {
+  hasArchivedOrganizer,
   organizerEntries,
   organizerLabel,
   organizerName,
@@ -758,7 +759,7 @@ async function loadCompanyFile(coId, year) {
     currentYear = data.year || year
     currentCompanyAbv = allCompanies.find((c) => c.id === coId)?.abvName || coId
     await loadCompanyRuns(coId)
-    activeActIdx = activities.length > 0 ? 0 : -1
+    activeActIdx = activities.findIndex(editableActivity)
     refreshSnapshots()
     document.getElementById('actNewBtns')?.setAttribute('style', '')
     renderSidebar()
@@ -783,6 +784,7 @@ async function loadCompanyRuns(coId) {
     companyRunIds = new Set(companyRuns.map((r) => r.id))
   } catch (e) {
     console.warn('Could not load productions for the Production picker:', e)
+    alert('Could not load productions. Linked activities cannot be edited until they load.')
     companyRuns = []
     companyRunIds = undefined
   }
@@ -799,6 +801,7 @@ function productionChoices(a) {
   // production already linked stays listed even if it's since finished.
   const upcoming = (r) => !r.performances.length || lastRunDate(r) >= today
   return companyRuns
+    .filter((r) => !hasArchivedOrganizer(r.company, r.organizers, allCompanies))
     .filter((r) => currentCompanyId !== 'other' || (org && r.organizers?.includes(org)))
     .filter((r) => upcoming(r) || r.id === a.productionId)
     .sort((x, y) => (firstRunDate(x) || '9999').localeCompare(firstRunDate(y) || '9999'))
@@ -827,6 +830,7 @@ function renderProductionOptions(a) {
   const sel = document.getElementById('af-production')
   const runs = productionChoices(a)
   const known = new Set(runs.map((r) => r.id))
+  const linked = companyRuns.find((r) => r.id === a.productionId)
   sel.innerHTML =
     '<option value="">Select</option>' +
     runs
@@ -836,7 +840,9 @@ function renderProductionOptions(a) {
       )
       .join('') +
     (a.productionId && !known.has(a.productionId)
-      ? `<option value="${esc(a.productionId)}">${esc(a.productionId)} (not found)</option>`
+      ? linked && hasArchivedOrganizer(linked.company, linked.organizers, allCompanies)
+        ? `<option value="${esc(a.productionId)}" disabled>${esc(linked.showAbv || linked.show || linked.id)} (archived)</option>`
+        : `<option value="${esc(a.productionId)}">${esc(a.productionId)} (not found)</option>`
       : '') +
     (canEditShows ? '<option value="__add__">Add production…</option>' : '') +
     '<option value="__several__">Several productions…</option>'
@@ -887,6 +893,10 @@ function productionChanged() {
  * and resumeActivity() restores the audition, linked to the new show.
  */
 function addProduction(a) {
+  if (!editableActivity(a)) {
+    alert('Cannot add a production for an archived organizer.')
+    return
+  }
   if (currentCompanyId === 'other' && !a.organizers?.length) {
     alert('Choose the organizer first, so the production is filed under them.')
     return
@@ -925,6 +935,10 @@ async function resumeActivity({ company, year, draft, productionId }) {
   await loadCompanyFile(company, year)
   const { title: _typed, ...rest } = draft
   const rec = { ...rest, productionId } // titled by the production
+  if (!editableActivity(rec)) {
+    alert('Cannot resume an activity for an archived or unavailable production.')
+    return
+  }
   const i = activities.findIndex((x) => x.id === draft.id)
   if (i >= 0) activities[i] = rec
   else activities.push(rec)
@@ -1197,7 +1211,7 @@ function updateStatus() {
   const ec = document.getElementById('ast-count')
   const es = document.getElementById('ast-saved')
   if (!ec) return
-  ec.textContent = activities.length
+  ec.textContent = activities.filter(editableActivity).length
   if (!currentCompanyId) {
     es.textContent = 'no file loaded'
     es.style.color = 'rgba(255,255,255,0.35)'
@@ -1211,6 +1225,15 @@ function updateStatus() {
 }
 
 // ── SIDEBAR ──
+function editableActivity(activity) {
+  if (activity.productionId && !companyRunIds) return false
+  const production = companyRuns.find((run) => run.id === activity.productionId)
+  return (
+    !hasArchivedOrganizer(currentCompanyId, activity.organizers, allCompanies) &&
+    (!production || !hasArchivedOrganizer(production.company, production.organizers, allCompanies))
+  )
+}
+
 function renderSidebar() {
   const list = document.getElementById('actList')
   if (!list) return
@@ -1221,6 +1244,7 @@ function renderSidebar() {
   const firstDate = (a) => a.dates?.[0]?.date || '9999-99-99'
   const sorted = activities
     .map((a, i) => ({ a, i }))
+    .filter(({ a }) => editableActivity(a))
     .sort((x, y) => firstDate(x.a).localeCompare(firstDate(y.a)))
   list.innerHTML = sorted
     .map(
@@ -1655,6 +1679,8 @@ async function deleteActivity() {
   }
   activities.splice(activities.indexOf(a), 1)
   activeActIdx = Math.min(activeActIdx, activities.length - 1)
+  if (activeActIdx >= 0 && !editableActivity(activities[activeActIdx]))
+    activeActIdx = activities.findIndex(editableActivity)
   renderSidebar()
   loadActEditor()
   markDirty()

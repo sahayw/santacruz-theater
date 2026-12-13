@@ -185,6 +185,14 @@
       "filedUnderOther": true
     },
     {
+      "id": "midsummer",
+      "abvName": "Midsummer",
+      "name": "Midsummer Ensemble",
+      "website": "https://www.midsummerensemble.com/",
+      "filedUnderOther": true,
+      "archived": true
+    },
+    {
       "id": "cct",
       "abvName": "CCT",
       "name": "Coastal Community Theater",
@@ -230,7 +238,8 @@
       "id": "shadow-city",
       "abvName": "Shadow City",
       "name": "Shadow City",
-      "filedUnderOther": true
+      "filedUnderOther": true,
+      "archived": true
     },
     {
       "id": "other",

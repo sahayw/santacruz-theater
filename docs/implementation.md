@@ -115,6 +115,7 @@ smaller organizers whose records are filed under Other
 | `editors`         | `{email,datasets}[]?` | grants each email the listed dataset keys                                 |
 | `adminOnly`       | `boolean?`            | sentinel entries (`admin`, `other`); never organizers                     |
 | `filedUnderOther` | `boolean?`            | no data files of its own; its records live in `other-<year>` files        |
+| `archived`        | `boolean?`            | excluded from editor access and choices; historical records remain        |
 | `major`           | `boolean?`            | offered as a checkbox in subscriptions; has a calendar colour             |
 | `majorCode`       | `number?`             | 1, 2, 4, 8…; permanent (a former major keeps it); numbers filtered feeds  |
 | `colour`          | `string?`             | majors only, hex                                                          |
@@ -137,6 +138,9 @@ they can't create one. **Promoting** one to its own files: remove
 editor's selectors (`buildCompanyOptions()` in `api.js`) list companies with
 their own files, sorted by `abvName`, then `other`; `filedUnderOther`
 organizers aren't in it.
+
+Archived organizers and their records are excluded from editor selection, including
+co-productions and linked activities. Their records remain in saved files.
 
 ### Venues — `data/sc-theater-venues.json`
 

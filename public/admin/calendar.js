@@ -19,7 +19,12 @@ import {
   withSilentRemoval
 } from '/admin/data-rules.js'
 import { createIdGenerator, ensurePerformanceIds } from '/admin/occurrence-ids.js'
-import { organizerLabel, organizerName, recordOrganizerIds } from '/admin/organizers.js'
+import {
+  hasArchivedOrganizer,
+  organizerLabel,
+  organizerName,
+  recordOrganizerIds
+} from '/admin/organizers.js'
 import {
   PRODUCTION_VIEW_CSS,
   genrePipHtml,
@@ -748,7 +753,7 @@ async function loadCompanyFile(coId, year) {
     currentCompanyAbv = allCompanies.find((c) => c.id === coId)?.abvName || coId
     isDirty = false
     refreshRunSnapshots()
-    activeRunIdx = runs.length > 0 ? 0 : -1
+    activeRunIdx = runs.findIndex(editableRun)
     document.getElementById('newRunBtn')?.setAttribute('style', '')
     renderSidebar()
     loadRunEditor()
@@ -981,8 +986,9 @@ function updateStatus() {
   const stPerfs = document.getElementById('st-perfs')
   const stSaved = document.getElementById('st-saved')
   if (!stRuns) return
-  stRuns.textContent = runs.length
-  stPerfs.textContent = runs.reduce((s, r) => s + r.performances.length, 0)
+  const visible = runs.filter(editableRun)
+  stRuns.textContent = visible.length
+  stPerfs.textContent = visible.reduce((s, r) => s + r.performances.length, 0)
   if (!currentCompanyId) {
     stSaved.textContent = 'no file loaded'
     stSaved.style.color = 'rgba(255,255,255,0.35)'
@@ -996,6 +1002,10 @@ function updateStatus() {
 }
 
 // ── SIDEBAR ──
+function editableRun(run) {
+  return !hasArchivedOrganizer(run.company, run.organizers, allCompanies)
+}
+
 function renderSidebar() {
   const list = document.getElementById('runList')
   if (!list) return
@@ -1007,6 +1017,7 @@ function renderSidebar() {
     r.performances.length ? r.performances.map((p) => p.date).sort()[0] : '9999-99-99'
   const sorted = runs
     .map((r, i) => ({ r, i }))
+    .filter(({ r }) => editableRun(r))
     .sort((a, b) => openingDate(a.r).localeCompare(openingDate(b.r)))
   list.innerHTML = sorted
     .map(
@@ -1276,6 +1287,8 @@ async function deleteRun() {
   }
   runs.splice(runs.indexOf(r), 1)
   activeRunIdx = Math.min(activeRunIdx, runs.length - 1)
+  if (activeRunIdx >= 0 && !editableRun(runs[activeRunIdx]))
+    activeRunIdx = runs.findIndex(editableRun)
   renderSidebar()
   loadRunEditor()
   markDirty()
@@ -1987,6 +2000,10 @@ export function mount(container, context) {
  * for that year (creating it if needed) with a new show, titled as typed there.
  */
 async function startAddRun({ company, year, show, organizers, returnTo }) {
+  if (hasArchivedOrganizer(company, organizers, allCompanies)) {
+    alert('Cannot add a production for an archived organizer.')
+    return
+  }
   if (isAdminContext) document.getElementById('companySelect').value = company
   pendingCompanyId = company
   if (!allShowFiles.some((f) => f.companyId === company && f.year === year)) {

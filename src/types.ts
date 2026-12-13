@@ -79,6 +79,7 @@ export interface CompanyEntry {
   editors?: CompanyEditor[]
   adminOnly?: boolean // the "admin" and "other" sentinels
   filedUnderOther?: boolean // an organizer without its own data files; its records live in other-<year> files
+  archived?: boolean // retained for historical records, unavailable in the editors
   major?: boolean // offered as a checkbox in subscriptions; has its own calendar colour
   majorCode?: number // majors only: 1, 2, 4, 8… permanent; numbers the filtered feeds
   colour?: string // majors only: calendar colour (hex)

@@ -9,7 +9,9 @@ import {
   type RuleRefs
 } from '../src/lib/data-rules.ts'
 import {
+  activeOrganizers,
   allOrganizers,
+  hasArchivedOrganizer,
   majors,
   organizerErrors,
   organizerLabel,
@@ -40,6 +42,14 @@ const companies: CompanyEntry[] = [
     filedUnderOther: true,
     website: 'https://fight.example'
   },
+  {
+    id: 'retired',
+    abvName: 'Retired',
+    name: 'Retired Company',
+    filedUnderOther: true,
+    archived: true
+  },
+  { id: 'retired-own', abvName: 'Old', name: 'Old Theatre', archived: true },
   { id: 'other', abvName: 'Other', name: 'Other Companies', adminOnly: true }
 ]
 const refs: RuleRefs = { companies, venues: ctx.venues, runIds: new Set(['run-1700000000000']) }
@@ -66,7 +76,24 @@ describe('organizers', () => {
   it('lists majors by code, Other organizers, and every real organizer', () => {
     expect(majors(companies).map((c) => c.id)).toEqual(['big', 'tst'])
     expect(otherOrganizers(companies).map((c) => c.id)).toEqual(['fight'])
-    expect(allOrganizers(companies).map((c) => c.id)).toEqual(['big', 'fight', 'oth', 'tst'])
+    expect(allOrganizers(companies).map((c) => c.id)).toEqual([
+      'big',
+      'fight',
+      'retired-own',
+      'oth',
+      'retired',
+      'tst'
+    ])
+    expect(activeOrganizers(companies).map((c) => c.id)).toEqual(['big', 'fight', 'oth', 'tst'])
+  })
+
+  it('retains archived names and validates historical references without offering them', () => {
+    expect(organizerName(['retired'], companies)).toBe('Retired Company')
+    expect(organizerErrors('other', ['retired'], companies)).toEqual([])
+    expect(hasArchivedOrganizer('other', ['retired'], companies)).toBe(true)
+    expect(hasArchivedOrganizer('retired-own', undefined, companies)).toBe(true)
+    expect(hasArchivedOrganizer('tst', ['retired'], companies)).toBe(true)
+    expect(hasArchivedOrganizer('tst', ['fight'], companies)).toBe(false)
   })
 
   it('requires an organizer for records filed under Other', () => {

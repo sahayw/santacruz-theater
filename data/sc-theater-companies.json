@@ -158,17 +158,10 @@
       "id": "scratch",
       "abvName": "Scratch",
       "name": "Scratch Studios",
-      "onCompaniesPage": false,
-      "filedUnderOther": true,
+      "onCompaniesPage": true,
       "website": "https://scratchsantacruz.com/",
       "logo": "/images/companies/scratch-logo.png",
-      "logoBg": "#f6f4f0",
-      "editors": [
-        {
-          "email": "josephine.czarnecki@gmail.com",
-          "datasets": ["activities"]
-        }
-      ]
+      "logoBg": "#f6f4f0"
     },
     {
       "id": "cabrillo-ta",

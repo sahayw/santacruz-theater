@@ -409,8 +409,9 @@ activities.
 
 - Date fields are native `<input type="date">` pickers, so they always hold
   `YYYY-MM-DD`. Time _input_ normalization is per-editor (`normalizeTime()`),
-  and the Calendar paste panel parses text dates with `parseDate()`. Accepted
-  formats: [feature-guide §9](feature-guide.md#9-editing-conventions).
+  and the Calendar paste panel uses `public/admin/calendar-paste.js` to parse
+  and validate all lines before importing any rows. Accepted formats and
+  reporting: [feature-guide §9](feature-guide.md#9-editing-conventions).
 - `api.js` adds shared behavior to every date input, including ones rendered
   later (document-level listeners):
   - Cmd/Ctrl+C copies `YYYY-MM-DD`.

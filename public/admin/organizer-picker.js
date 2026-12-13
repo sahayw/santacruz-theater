@@ -5,7 +5,7 @@
 // data/sc-theater-companies.json — editors can't create them. Rules:
 // src/lib/organizers.ts (served as /admin/organizers.js).
 
-import { allOrganizers, otherOrganizers, OTHER_FILE } from '/admin/organizers.js'
+import { activeOrganizers, otherOrganizers, OTHER_FILE } from '/admin/organizers.js'
 
 const STYLE_ID = 'org-picker-styles'
 
@@ -89,7 +89,7 @@ export function renderOrganizerFields({
   }
 
   if (coEl) {
-    const addable = allOrganizers(companies)
+    const addable = activeOrganizers(companies)
       .filter((c) => c.id !== main && !coProducers.includes(c.id))
       .sort((a, b) => label(a).localeCompare(label(b)))
     coEl.innerHTML = `<div class="org-picker">

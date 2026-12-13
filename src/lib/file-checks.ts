@@ -1,4 +1,4 @@
-import type { Activity, Genre, PerfType, Run, ServiceListing } from '../types.ts'
+import type { Activity, Run, ServiceListing } from '../types.ts'
 import {
   MAX_GENRES,
   activityIssues,
@@ -28,11 +28,11 @@ export interface ShowsFileCheck extends FileCheck {
 }
 
 export interface ActivitiesFileCheck extends FileCheck {
-  oneOffs: string[] // one-off location names, one per session
+  oneOffs: { name: string; record: string; session: string }[]
 }
 
 const VALID_GENRES = new Set<string>(['Drama', 'Musical', 'Comedy', 'Other'])
-const VALID_PERF_TYPES = new Set<PerfType>(['', 'Preview', 'Opening', 'Closing', 'Talk-back'])
+const VALID_PERF_TYPES = new Set<string>(['', 'Preview', 'Opening', 'Closing', 'Talk-back'])
 const VALID_TYPES = new Set(['audition', 'event'])
 const VALID_ROLE_TYPES = new Set(['lead', 'supporting', 'ensemble'])
 const VALID_GENDERS = new Set(['female', 'male', 'any'])
@@ -42,18 +42,6 @@ const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
-
-/** Thrown by a shows-file assertion: the file's shape is wrong, so checking stops. */
-class ShapeError extends Error {}
-
-function assert(condition: unknown, message: string): asserts condition {
-  if (!condition) throw new ShapeError(message)
-}
-
-function expectString(value: unknown, label: string): string {
-  assert(typeof value === 'string', `${label} must be a string`)
-  return value
-}
 
 /** An error message if `value` isn't a valid silentRemovals list (absent is fine). */
 function silentRemovalsError(value: unknown, idRe: RegExp, idLabel: string) {
@@ -86,110 +74,131 @@ export function showsFileCheck(
   const warnings: string[] = []
   const orderingWarnings: string[] = []
   const validCompanies = new Set(refs.companies.map((c) => c.id))
-  try {
-    assert(isRecord(value), `${filePath}: top-level JSON must be an object`)
-    assert(typeof value.year === 'number', `${filePath}: year must be a number`)
-    assert(Array.isArray(value.runs), `${filePath}: must contain a runs array`)
+  const runs: Run[] = []
+  const check = (condition: boolean, message: string) => {
+    if (!condition) errors.push(message)
+  }
+  const stringField = (object: Record<string, unknown>, key: string, label: string) =>
+    check(typeof object[key] === 'string', `${label}.${key} must be a string`)
+  if (!isRecord(value)) {
+    errors.push(`${filePath}: top-level JSON must be an object`)
+    return { errors, warnings, orderingWarnings, runs }
+  }
+  check(typeof value.year === 'number', `${filePath}: year must be a number`)
+  if (!Array.isArray(value.runs)) {
+    errors.push(`${filePath}: must contain a runs array`)
+    return { errors, warnings, orderingWarnings, runs }
+  }
 
-    value.runs.forEach((runValue, runIndex) => {
-      const loc = `${filePath}: runs[${runIndex}]`
-      assert(isRecord(runValue), `${loc} must be an object`)
-
-      const company = expectString(runValue.company, `${loc}.company`)
-      expectString(runValue.venue, `${loc}.venue`)
-      assert(validCompanies.has(company), `${loc}.company has invalid value: ${company}`)
-
-      const rawGenre = runValue.genre
-      let genres: Genre[] = []
-      if (Array.isArray(rawGenre)) {
-        genres = (rawGenre as unknown[]).map((g) => {
-          assert(
-            typeof g === 'string' && VALID_GENRES.has(g),
-            `${loc}.genre contains invalid value: ${g}`
-          )
-          return g as Genre
-        })
-      } else if (typeof rawGenre === 'string' && rawGenre !== '') {
-        assert(VALID_GENRES.has(rawGenre), `${loc}.genre has invalid value: ${rawGenre}`)
-        genres = [rawGenre as Genre]
-      } else {
-        assert(
-          rawGenre === '' || rawGenre === undefined,
-          `${loc}.genre must be an array or empty string`
-        )
-      }
-      assert(genres.length <= MAX_GENRES, `${loc}.genre has more than ${MAX_GENRES} values`)
-
-      expectString(runValue.id, `${loc}.id`)
-      expectString(runValue.showAbv, `${loc}.showAbv`)
-      expectString(runValue.show, `${loc}.show`)
-      expectString(runValue.price, `${loc}.price`)
-      expectString(runValue.discounts, `${loc}.discounts`)
-      expectString(runValue.infoUrl, `${loc}.infoUrl`)
-      expectString(runValue.ticketsUrl, `${loc}.ticketsUrl`)
-      if (runValue.room !== undefined) expectString(runValue.room, `${loc}.room`)
-      if (runValue.organizers !== undefined)
-        assert(
-          Array.isArray(runValue.organizers) &&
-            runValue.organizers.every((o) => typeof o === 'string'),
-          `${loc}.organizers must be an array of organizer ids`
-        )
-      assert(
-        company === value.company,
+  value.runs.forEach((runValue, runIndex) => {
+    const loc = `${filePath}: runs[${runIndex}]`
+    if (!isRecord(runValue)) {
+      errors.push(`${loc} must be an object`)
+      return
+    }
+    const before = errors.length
+    for (const key of [
+      'company',
+      'venue',
+      'id',
+      'showAbv',
+      'show',
+      'price',
+      'discounts',
+      'infoUrl',
+      'ticketsUrl'
+    ])
+      stringField(runValue, key, loc)
+    if (typeof runValue.company === 'string') {
+      check(
+        validCompanies.has(runValue.company),
+        `${loc}.company has invalid value: ${runValue.company}`
+      )
+      check(
+        runValue.company === value.company,
         `${loc}.company must match the file's company "${value.company}"`
       )
-      if (runValue.updatedAt !== undefined)
-        assert(
-          typeof runValue.updatedAt === 'string' && ISO_RE.test(runValue.updatedAt),
-          `${loc}.updatedAt must be an ISO 8601 timestamp`
+    }
+    const rawGenre = runValue.genre
+    if (Array.isArray(rawGenre)) {
+      for (const genre of rawGenre)
+        check(
+          typeof genre === 'string' && VALID_GENRES.has(genre),
+          `${loc}.genre contains invalid value: ${genre}`
         )
-      assert(Array.isArray(runValue.performances), `${loc}.performances must be an array`)
-      const removalError = silentRemovalsError(runValue.silentRemovals, PERF_ID_RE, 'perf')
-      assert(!removalError, `${loc}.${removalError}`)
+      check(rawGenre.length <= MAX_GENRES, `${loc}.genre has more than ${MAX_GENRES} values`)
+    } else if (typeof rawGenre === 'string' && rawGenre !== '') {
+      check(VALID_GENRES.has(rawGenre), `${loc}.genre has invalid value: ${rawGenre}`)
+    } else {
+      check(
+        rawGenre === '' || rawGenre === undefined,
+        `${loc}.genre must be an array or empty string`
+      )
+    }
+    if (runValue.room !== undefined) stringField(runValue, 'room', loc)
+    if (runValue.organizers !== undefined)
+      check(
+        Array.isArray(runValue.organizers) &&
+          runValue.organizers.every((o) => typeof o === 'string'),
+        `${loc}.organizers must be an array of organizer ids`
+      )
+    if (runValue.updatedAt !== undefined)
+      check(
+        typeof runValue.updatedAt === 'string' && ISO_RE.test(runValue.updatedAt),
+        `${loc}.updatedAt must be an ISO 8601 timestamp`
+      )
+    const removalError = silentRemovalsError(runValue.silentRemovals, PERF_ID_RE, 'perf')
+    if (removalError) errors.push(`${loc}.${removalError}`)
 
+    if (!Array.isArray(runValue.performances)) {
+      errors.push(`${loc}.performances must be an array`)
+    } else {
       let previousSortKey = ''
-      // Historic runs (last performance before today) don't get warnings
-      const perfDates = (runValue.performances as { date?: unknown }[]).map((p) => String(p.date))
+      const perfDates = runValue.performances.map((p) => (isRecord(p) ? String(p.date) : ''))
       const isHistoric = perfDates.length > 0 && perfDates.every((d) => d < today)
       runValue.performances.forEach((perfValue, perfIndex) => {
         const ploc = `${loc}.performances[${perfIndex}]`
-        assert(isRecord(perfValue), `${ploc} must be an object`)
-
-        const perfId = expectString(perfValue.id, `${ploc}.id`)
-        assert(PERF_ID_RE.test(perfId), `${ploc}.id must be "perf-<timestamp>", got: ${perfId}`)
-        assert(!seenPerfIds.has(perfId), `${ploc}.id is a duplicate: ${perfId}`)
-        seenPerfIds.add(perfId)
-
-        const date = expectString(perfValue.date, `${ploc}.date`)
-        const time = expectString(perfValue.time, `${ploc}.time`)
-        const perfType = expectString(perfValue.perfType, `${ploc}.perfType`) as PerfType
-        expectString(perfValue.discounts, `${ploc}.discounts`)
-        expectString(perfValue.ticketsUrl, `${ploc}.ticketsUrl`)
-
-        assert(DATE_RE.test(date), `${ploc}.date must be YYYY-MM-DD`)
-        assert(TIME_RE.test(time), `${ploc}.time must be HH:MM`)
-        assert(VALID_PERF_TYPES.has(perfType), `${ploc}.perfType has invalid value: ${perfType}`)
-
-        const sortKey = `${date}T${time}`
-        if (previousSortKey > sortKey && !isHistoric)
-          orderingWarnings.push(
-            `${loc}.performances is not ordered by date/time (${sortKey} after ${previousSortKey})`
+        if (!isRecord(perfValue)) {
+          errors.push(`${ploc} must be an object`)
+          return
+        }
+        for (const key of ['id', 'date', 'time', 'perfType', 'discounts', 'ticketsUrl'])
+          stringField(perfValue, key, ploc)
+        if (typeof perfValue.id === 'string') {
+          check(
+            PERF_ID_RE.test(perfValue.id),
+            `${ploc}.id must be "perf-<timestamp>", got: ${perfValue.id}`
           )
-        previousSortKey = sortKey
+          check(!seenPerfIds.has(perfValue.id), `${ploc}.id is a duplicate: ${perfValue.id}`)
+          seenPerfIds.add(perfValue.id)
+        }
+        if (typeof perfValue.date === 'string')
+          check(DATE_RE.test(perfValue.date), `${ploc}.date must be YYYY-MM-DD`)
+        if (typeof perfValue.time === 'string')
+          check(TIME_RE.test(perfValue.time), `${ploc}.time must be HH:MM`)
+        if (typeof perfValue.perfType === 'string')
+          check(
+            VALID_PERF_TYPES.has(perfValue.perfType),
+            `${ploc}.perfType has invalid value: ${perfValue.perfType}`
+          )
+        if (typeof perfValue.date === 'string' && typeof perfValue.time === 'string') {
+          const sortKey = `${perfValue.date}T${perfValue.time}`
+          if (previousSortKey > sortKey && !isHistoric)
+            orderingWarnings.push(
+              `${loc}.performances is not ordered by date/time (${sortKey} after ${previousSortKey})`
+            )
+          previousSortKey = sortKey
+        }
       })
-
-      // Content rules shared with the /admin editor
-      const label = `${loc} (${runValue.showAbv || runValue.show || runValue.id})`
-      const issues = runIssues(runValue as unknown as Run, value.year as number, refs, today)
-      issues.errors.forEach((m) => errors.push(`${label}: ${m}`))
-      issues.warnings.forEach((m) => warnings.push(`${label}: ${m}`))
-    })
-  } catch (e) {
-    if (!(e instanceof ShapeError)) throw e
-    errors.unshift(e.message)
-    return { errors, warnings, orderingWarnings, runs: [] }
-  }
-  const runs = (value as { runs: Run[] }).runs
+    }
+    if (errors.length !== before || typeof value.year !== 'number') return
+    const run = runValue as unknown as Run
+    const label = `${loc} (${run.showAbv || run.show || run.id})`
+    const issues = runIssues(run, value.year, refs, today)
+    issues.errors.forEach((m) => errors.push(`${label}: ${m}`))
+    issues.warnings.forEach((m) => warnings.push(`${label}: ${m}`))
+    runs.push(run)
+  })
   return { errors, warnings, orderingWarnings, runs }
 }
 
@@ -200,11 +209,12 @@ export function activitiesFileCheck(
   label: string,
   year: number,
   refs: RuleRefs,
-  seenSessionIds = new Set<string>()
+  seenSessionIds = new Set<string>(),
+  productionTitles: ReadonlyMap<string, string> = new Map()
 ): ActivitiesFileCheck {
   const errors: string[] = []
   const warnings: string[] = []
-  const oneOffs: string[] = []
+  const oneOffs: ActivitiesFileCheck['oneOffs'] = []
   const err = (where: string, msg: string) => errors.push(`${where}: ${msg}`)
 
   if (!isRecord(value)) {
@@ -221,7 +231,14 @@ export function activitiesFileCheck(
   const acts = value.activities as Record<string, unknown>[]
   for (let i = 0; i < acts.length; i++) {
     const a = acts[i]
-    const al = `${label} activity[${i}] (${a.id || 'no-id'})`
+    const productionId = typeof a.productionId === 'string' ? a.productionId : ''
+    const title =
+      (typeof a.title === 'string' ? a.title.trim() : '') ||
+      productionTitles.get(productionId) ||
+      ''
+    const production = productionId ? `production ${productionId}` : ''
+    const identity = [a.id || 'no-id', title, production].filter(Boolean).join(' — ')
+    const al = `${label} activity[${i}] (${identity})`
 
     if (typeof a.id !== 'string' || !a.id.startsWith('activity-'))
       err(al, 'id must be "activity-<timestamp>"')
@@ -249,13 +266,17 @@ export function activitiesFileCheck(
           err(al, `dates[${di}].venue must be a venue code`)
         if (d.room !== undefined && typeof d.room !== 'string')
           err(al, `dates[${di}].room must be a string`)
-        const loc = d.location as Record<string, unknown> | undefined
+        const loc = d.location
         if (loc !== undefined) {
-          if (typeof loc !== 'object' || typeof loc.name !== 'string')
+          if (!isRecord(loc) || typeof loc.name !== 'string')
             err(al, `dates[${di}].location must be { name, address? }`)
           else if (d.venue !== undefined)
             err(al, `dates[${di}] has both a venue and a one-off location`)
-          else oneOffs.push(loc.name)
+          else {
+            const id = typeof d.id === 'string' && d.id ? d.id : '(missing session id)'
+            const date = typeof d.date === 'string' && d.date ? `, ${d.date}` : ''
+            oneOffs.push({ name: loc.name, record: al, session: `dates[${di}] (${id}${date})` })
+          }
         }
       })
 

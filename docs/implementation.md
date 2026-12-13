@@ -115,6 +115,7 @@ smaller organizers whose records are filed under Other
 | `editors`         | `{email,datasets}[]?` | grants each email the listed dataset keys                                 |
 | `adminOnly`       | `boolean?`            | sentinel entries (`admin`, `other`); never organizers                     |
 | `filedUnderOther` | `boolean?`            | no data files of its own; its records live in `other-<year>` files        |
+| `archived`        | `boolean?`            | excluded from editor access and choices; historical records remain        |
 | `major`           | `boolean?`            | offered as a checkbox in subscriptions; has a calendar colour             |
 | `majorCode`       | `number?`             | 1, 2, 4, 8…; permanent (a former major keeps it); numbers filtered feeds  |
 | `colour`          | `string?`             | majors only, hex                                                          |
@@ -137,6 +138,9 @@ they can't create one. **Promoting** one to its own files: remove
 editor's selectors (`buildCompanyOptions()` in `api.js`) list companies with
 their own files, sorted by `abvName`, then `other`; `filedUnderOther`
 organizers aren't in it.
+
+Archived organizers and their records are excluded from editor selection, including
+co-productions and linked activities. Their records remain in saved files.
 
 ### Venues — `data/sc-theater-venues.json`
 
@@ -405,8 +409,9 @@ activities.
 
 - Date fields are native `<input type="date">` pickers, so they always hold
   `YYYY-MM-DD`. Time _input_ normalization is per-editor (`normalizeTime()`),
-  and the Calendar paste panel parses text dates with `parseDate()`. Accepted
-  formats: [feature-guide §9](feature-guide.md#9-editing-conventions).
+  and the Calendar paste panel uses `public/admin/calendar-paste.js` to parse
+  and validate all lines before importing any rows. Accepted formats and
+  reporting: [feature-guide §9](feature-guide.md#9-editing-conventions).
 - `api.js` adds shared behavior to every date input, including ones rendered
   later (document-level listeners):
   - Cmd/Ctrl+C copies `YYYY-MM-DD`.
@@ -1008,7 +1013,7 @@ missing ping always means a problem.
 - `check-reference.ts` — the companies/organizers and venue lists (below).
 - `check-shows.ts`, `check-activities.ts`, `check-services.ts` — the shared
   rules below plus structural checks. `check-activities.ts` also lists
-  one-off session locations, so regulars can be added to the venue list.
+  one-off session locations as warnings with their activity and session identifiers.
   `check-shows.ts` also checks `data/cancellations.json` (`cancellationsFileCheck()`).
 - `check-markdown.ts` — `renderMd` regression cases.
 - `check-emails.ts` — renders every email from the live data
@@ -1022,6 +1027,9 @@ missing ping always means a problem.
   at 580px.
 - `vitest run` — unit tests in `tests/`. They run against fixture data in
   `tests/fixtures/`, never live `data/`, so an editor save can't break them.
+
+All checks run even if an earlier check fails; any failure makes the command fail.
+Malformed records can prevent checks that depend on their structure.
 
 After `astro build`, `npm run build` also runs `check-feeds.ts`. It parses
 every generated `dist/**/*.ics` with `ical.js` and fails on:
@@ -1109,6 +1117,11 @@ construction):
 
 - `npm run dev` = `netlify dev` (localhost:8888): Astro plus real functions,
   so `/admin` works fully offline.
+- For browser input tests, use the Netlify URL printed at startup and verify
+  that it serves this workspace. Check for port conflicts before starting it.
+  The local editor bypasses sign-in; Save writes to local `data/`. Use unsaved
+  changes and discard them after testing. Close test tabs and stop servers
+  started for the test.
 - `npx astro dev` gives a lighter server without functions — the editor
   can't load or save there.
 - Under `netlify dev`, `data.mts` / `upload-image.mjs` use local-filesystem

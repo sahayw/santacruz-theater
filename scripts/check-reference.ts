@@ -65,9 +65,13 @@ companies.forEach((c, i) => {
     warnings.push(`${at}: abvName "${c.abvName}" is longer than ${LABEL_MAX} characters`)
   if (c.primaryVenue && !venueCodes.has(c.primaryVenue))
     errors.push(`${at}: primaryVenue "${c.primaryVenue}" isn't in the venue list`)
+  if (c.archived !== undefined && typeof c.archived !== 'boolean')
+    errors.push(`${at}: archived must be a boolean`)
 
-  if (c.adminOnly && (c.major || c.filedUnderOther || c.onCompaniesPage))
-    errors.push(`${at}: a sentinel entry can't be a major, filed under Other, or on /companies`)
+  if (c.adminOnly && (c.major || c.filedUnderOther || c.onCompaniesPage || c.archived))
+    errors.push(
+      `${at}: a sentinel entry can't be archived, a major, filed under Other, or on /companies`
+    )
 
   if (c.filedUnderOther) {
     if (withFiles.has(c.id)) errors.push(`${at}: filedUnderOther, but it has data files of its own`)

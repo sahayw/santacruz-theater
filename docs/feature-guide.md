@@ -180,10 +180,11 @@ A card grid of county companies with logos. A card opens that company's producti
 | Major             | SCS, AT, MCT, Renegade: a calendar colour; subscribers can untick them. Others always included.                   |
 | `/companies`      | Whether shown: set case by case.                                                                                  |
 | Filed under Other | An organizer without its own data files. Add an entry marked this way and editors see it in their Organizer list. |
+| Archived          | Excluded from editor access, organizer choices and record selection; historical records remain public.            |
 
 Two entries are never shown publicly: **admin** (full-access emails) and **other** (data files for organizers filed under Other; admins only).
 
-The **venue list** is hand-edited too (name, address, website). Sessions at unlisted places are allowed; the build lists them so regulars can be added.
+The **venue list** is hand-edited too (name, address, website). Sessions can use one-off locations, which the build lists as warnings.
 
 `/missing-details.json` (built with the site) lists upcoming productions and open auditions/events lacking dates, tickets link, price, info link, description, location or start time; an external agent chases them.
 
@@ -325,14 +326,27 @@ field: copying gives `YYYY-MM-DD`, and pasting accepts `2026-10-30`,
 undoes the field's last change. In Safari, clicking anywhere on a date field
 opens the picker (Esc closes it); in Chrome and Brave, use the calendar icon.
 
-The Calendar editor's paste parser reads dates written out as text. Month
-names assume the current year:
+The Calendar editor's **Paste dates** panel accepts one schedule per line:
 
-| You paste                              | Becomes      |
-| -------------------------------------- | ------------ |
-| `Oct 30`, `Oct. 30`, `Friday, Oct. 30` | `2026-10-30` |
-| `Sat. Nov 7`                           | `2026-11-07` |
-| `Oct 30 2026`                          | `2026-10-30` |
+- Month names or abbreviations, optional weekdays and ordinal suffixes, and ISO
+  dates: `Friday, Oct. 30th`, `30 Oct 2026`, `2026-10-30`.
+- Date lists and inclusive ranges: `March 19, 20 and 27`, `Oct 30, 31, Nov 1`,
+  `March 19–21`. Ranges span at most 366 days. Cross-year ranges require both
+  years: `Dec 31 2026–Jan 2 2027`.
+- The selected editor year applies when no year is given. A single explicit
+  year applies to all dates on its line.
+- A trailing time applies to every date: `March 19 and 20 at 7PM`. A single
+  date can have multiple times: `Nov 1 2pm and 8pm`. Without AM/PM, a pasted
+  time must include minutes (`7:30`, `19:30`) and follows the rules below.
+  Without a time, the panel's default time applies.
+- Preview, Opening, Closing and Talk-back labels apply to the line's dates.
+  Recurring weekday schedules and multiple times on a multi-date line are not
+  supported.
+
+If any line cannot be parsed, no dates are imported and the complete text stays
+in the panel. An alert identifies the problem lines. Lines without numbers,
+month names or AM/PM markers, and lines containing `student matinee`, are
+ignored and listed in the alert.
 
 ### Times
 
@@ -403,7 +417,7 @@ A **run** is one production:
 - **Performances**: an ordered list of date, time, optional type (Preview / Opening / Closing / Talk-back), and optional discounts or tickets link overriding the run's.
 - **No dates yet**: saves with a warning; stays off the calendar, shown red in the Shows list, so an audition can link to it early.
 - **Moving a performance** (editing date or time) moves it in subscribers' calendars; each performance has a hidden permanent id.
-- **Shortcuts**: pattern generator (date range + weekdays + time → slots); paste parser (`Friday, June 5 at 7:30pm` → rows; unreadable lines are listed).
+- **Shortcuts**: pattern generator (date range + weekdays + time → slots); paste parser ([formats and reporting](#9-editing-conventions)).
 
 ---
 

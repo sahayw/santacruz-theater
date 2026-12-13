@@ -1,6 +1,6 @@
 // The save-time check (src/lib/file-checks.ts) — fixture data only.
 import { describe, expect, it } from 'vitest'
-import { saveErrors } from '../src/lib/file-checks.ts'
+import { activitiesFileCheck, saveErrors } from '../src/lib/file-checks.ts'
 import { activity, ctx, run } from './fixtures/calendar.ts'
 
 const TODAY = '2026-10-15'
@@ -16,11 +16,37 @@ describe('saveErrors', () => {
     ).toEqual([])
   })
 
+  describe('activity diagnostics', () => {
+    it('identifies unlinked activities by title and linked activities by production id', () => {
+      const unlinked = activity({ title: 'Season auditions' })
+      const linked = activity({
+        id: 'activity-2',
+        title: undefined,
+        genre: undefined,
+        productionId: 'run-123',
+        dates: [{ id: 'session-2', date: '2026-11-05', startTime: '18:00', venue: 'unknown' }]
+      })
+      const result = activitiesFileCheck(
+        activitiesFile([unlinked, linked]),
+        'activities.json',
+        2026,
+        refs
+      )
+      expect(result.warnings).toContain(
+        'activities.json activity[0] (activity-1700000000100 — Season auditions): not linked to a production'
+      )
+      expect(result.errors).toContain(
+        'activities.json activity[1] (activity-2 — production run-123): date row 1 has venue "unknown", which isn\'t in the venue list'
+      )
+    })
+  })
+
   it('refuses performances without ids — what a stale editor tab writes', () => {
     const noIds = run({ performances: run().performances.map(({ id: _id, ...p }) => p) as never })
     const errors = saveErrors('shows/2026/tst-2026.json', showsFile([noIds]), refs, TODAY)
     expect(errors).toEqual([
-      'data/shows/2026/tst-2026.json: runs[0].performances[0].id must be a string'
+      'data/shows/2026/tst-2026.json: runs[0].performances[0].id must be a string',
+      'data/shows/2026/tst-2026.json: runs[0].performances[1].id must be a string'
     ])
   })
 
@@ -28,6 +54,36 @@ describe('saveErrors', () => {
     const twice = run({ performances: [run().performances[0], run().performances[0]] })
     const errors = saveErrors('shows/2026/tst-2026.json', showsFile([twice]), refs, TODAY)
     expect(errors[0]).toMatch(/is a duplicate: perf-1700000000001/)
+  })
+
+  it('reports malformed performances in separate runs rather than stopping at the first', () => {
+    const missing = run({
+      performances: run().performances.map(({ id: _id, ...p }) => p) as never
+    })
+    const errors = saveErrors(
+      'shows/2026/tst-2026.json',
+      showsFile([missing, missing]),
+      refs,
+      TODAY
+    )
+    expect(errors).toEqual([
+      'data/shows/2026/tst-2026.json: runs[0].performances[0].id must be a string',
+      'data/shows/2026/tst-2026.json: runs[0].performances[1].id must be a string',
+      'data/shows/2026/tst-2026.json: runs[1].performances[0].id must be a string',
+      'data/shows/2026/tst-2026.json: runs[1].performances[1].id must be a string'
+    ])
+  })
+
+  it('reports independent malformed fields in the same run and performance', () => {
+    const invalid = run({
+      show: undefined as never,
+      performances: [{ date: '2026-11-05', perfType: '', discounts: '', ticketsUrl: '' }] as never
+    })
+    expect(saveErrors('shows/2026/tst-2026.json', showsFile([invalid]), refs, TODAY)).toEqual([
+      'data/shows/2026/tst-2026.json: runs[0].show must be a string',
+      'data/shows/2026/tst-2026.json: runs[0].performances[0].id must be a string',
+      'data/shows/2026/tst-2026.json: runs[0].performances[0].time must be a string'
+    ])
   })
 
   it('applies the content rules, as the build does', () => {

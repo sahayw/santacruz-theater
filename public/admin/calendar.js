@@ -19,7 +19,12 @@ import {
   withSilentRemoval
 } from '/admin/data-rules.js'
 import { createIdGenerator, ensurePerformanceIds } from '/admin/occurrence-ids.js'
-import { organizerLabel, organizerName, recordOrganizerIds } from '/admin/organizers.js'
+import {
+  hasArchivedOrganizer,
+  organizerLabel,
+  organizerName,
+  recordOrganizerIds
+} from '/admin/organizers.js'
 import {
   PRODUCTION_VIEW_CSS,
   genrePipHtml,
@@ -31,34 +36,9 @@ import { markdownToolbar } from './markdown-editor.js'
 import { helpButton, helpTip } from './help.js'
 import { genreBoxesHtml, getGenres, limitGenres, setGenres } from './genre-boxes.js'
 import { renderOrganizerFields } from './organizer-picker.js'
+import { parseCalendarPaste } from './calendar-paste.js'
 
 const PERF_TYPES = ['', 'Preview', 'Opening', 'Closing', 'Talk-back']
-const MONTH_MAP = {
-  jan: 1,
-  january: 1,
-  feb: 2,
-  february: 2,
-  mar: 3,
-  march: 3,
-  apr: 4,
-  april: 4,
-  may: 5,
-  jun: 6,
-  june: 6,
-  jul: 7,
-  july: 7,
-  aug: 8,
-  august: 8,
-  sep: 9,
-  sept: 9,
-  september: 9,
-  oct: 10,
-  october: 10,
-  nov: 11,
-  november: 11,
-  dec: 12,
-  december: 12
-}
 const CURRENT_YEAR = 2026
 const nextPerfId = createIdGenerator('perf')
 
@@ -659,7 +639,7 @@ const CAL_HTML = `
           </div>
           <textarea class="paste-textarea" id="pasteArea" placeholder="Paste dates e.g.:&#10;Friday, Oct. 30&#10;October 24, 25, 29, 30, 31, Nov 1&#10;Saturday, July 18, 2026 at 8:00 PM"></textarea>
           <div style="display:flex;flex-direction:column;gap:6px">
-            <div class="paste-hint">Times can be 12-hour (7:30pm, 10am) or 24-hour (19:30). Time in line overrides default.</div>
+            <div class="paste-hint">Add times such as 7pm or 19:30; otherwise the default applies. Review imported dates before saving.</div>
             <button class="btn btn-blue btn-sm" onclick="cal.parsePaste()">Import dates</button>
             <button class="btn btn-sm" style="background:transparent;border:1px solid #c8d8e8;color:var(--accent2)" onclick="cal.togglePaste()">Cancel</button>
           </div>
@@ -748,7 +728,7 @@ async function loadCompanyFile(coId, year) {
     currentCompanyAbv = allCompanies.find((c) => c.id === coId)?.abvName || coId
     isDirty = false
     refreshRunSnapshots()
-    activeRunIdx = runs.length > 0 ? 0 : -1
+    activeRunIdx = runs.findIndex(editableRun)
     document.getElementById('newRunBtn')?.setAttribute('style', '')
     renderSidebar()
     loadRunEditor()
@@ -981,8 +961,9 @@ function updateStatus() {
   const stPerfs = document.getElementById('st-perfs')
   const stSaved = document.getElementById('st-saved')
   if (!stRuns) return
-  stRuns.textContent = runs.length
-  stPerfs.textContent = runs.reduce((s, r) => s + r.performances.length, 0)
+  const visible = runs.filter(editableRun)
+  stRuns.textContent = visible.length
+  stPerfs.textContent = visible.reduce((s, r) => s + r.performances.length, 0)
   if (!currentCompanyId) {
     stSaved.textContent = 'no file loaded'
     stSaved.style.color = 'rgba(255,255,255,0.35)'
@@ -996,6 +977,10 @@ function updateStatus() {
 }
 
 // ── SIDEBAR ──
+function editableRun(run) {
+  return !hasArchivedOrganizer(run.company, run.organizers, allCompanies)
+}
+
 function renderSidebar() {
   const list = document.getElementById('runList')
   if (!list) return
@@ -1007,6 +992,7 @@ function renderSidebar() {
     r.performances.length ? r.performances.map((p) => p.date).sort()[0] : '9999-99-99'
   const sorted = runs
     .map((r, i) => ({ r, i }))
+    .filter(({ r }) => editableRun(r))
     .sort((a, b) => openingDate(a.r).localeCompare(openingDate(b.r)))
   list.innerHTML = sorted
     .map(
@@ -1276,6 +1262,8 @@ async function deleteRun() {
   }
   runs.splice(runs.indexOf(r), 1)
   activeRunIdx = Math.min(activeRunIdx, runs.length - 1)
+  if (activeRunIdx >= 0 && !editableRun(runs[activeRunIdx]))
+    activeRunIdx = runs.findIndex(editableRun)
   renderSidebar()
   loadRunEditor()
   markDirty()
@@ -1555,169 +1543,41 @@ function togglePaste() {
   if (p.classList.contains('open')) document.getElementById('pasteArea').focus()
 }
 
-function parseDate(str) {
-  str = str.trim()
-  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str
-  // Strip leading day-of-week (e.g. "Friday, ", "Sat. ") — but not if it's a month name
-  str = str
-    .replace(/^([A-Za-z]+)\.?\s*,?\s*/, (match, word) =>
-      MONTH_MAP[word.toLowerCase()] !== undefined ? match : ''
-    )
-    .trim()
-  // "MonthName[.] Day[,] [Year] [at Time]"
-  const full = str.match(/([A-Za-z]+\.?)\s+(\d{1,2}),?\s*(\d{4})?(?:\s+at\s+([\d:]+\s*[AP]M))?/i)
-  if (full) {
-    const m = MONTH_MAP[full[1].replace(/\.$/, '').toLowerCase()]
-    if (m) {
-      const year = full[3] || String(currentYear)
-      const dateStr = `${year}-${String(m).padStart(2, '0')}-${String(parseInt(full[2])).padStart(2, '0')}`
-      const timeStr = full[4] ? parseTimeStr(full[4]) : null
-      return timeStr ? { date: dateStr, time: timeStr } : dateStr
-    }
-  }
-  // "Day MonthName[.] [Year]"
-  const alt = str.match(/(\d{1,2})\s+([A-Za-z]+\.?)\s*(\d{4})?/i)
-  if (alt) {
-    const m = MONTH_MAP[alt[2].replace(/\.$/, '').toLowerCase()]
-    if (m) {
-      const year = alt[3] || String(currentYear)
-      return `${year}-${String(m).padStart(2, '0')}-${String(parseInt(alt[1])).padStart(2, '0')}`
-    }
-  }
-  return null
-}
-
-function parseTimeStr(t) {
-  const m = t.trim().match(/(\d+):(\d+)\s*(AM|PM)/i)
-  if (!m) return null
-  let h = parseInt(m[1]),
-    mn = parseInt(m[2])
-  if (m[3].toUpperCase() === 'PM' && h !== 12) h += 12
-  if (m[3].toUpperCase() === 'AM' && h === 12) h = 0
-  return `${String(h).padStart(2, '0')}:${String(mn).padStart(2, '0')}`
-}
-
 function sortPerformances(a, b) {
-  return a.date !== b.date ? a.date.localeCompare(b.date) : a.time.localeCompare(b.time)
-}
-
-// Parses "Oct 24, 25, 29, Nov 1" style lines into an array of YYYY-MM-DD strings.
-// Returns null if the line isn't a comma list, so the caller falls through to parseDate.
-function parseCommaSeparatedDates(line) {
-  if (!line.includes(',')) return null
-  // Treat "and" as an additional separator so "30, 31 and Nov 1" works
-  const tokens = line
-    .replace(/\band\b/gi, ',')
-    .split(',')
-    .map((t) => t.trim())
-    .filter(Boolean)
-  if (tokens.length < 2) return null
-  let month = null
-  const dates = []
-  for (const token of tokens) {
-    let segMonth = null,
-      segDay = null
-    for (const word of token.split(/\s+/).filter(Boolean)) {
-      const w = word.replace(/[.,]/g, '').toLowerCase()
-      if (!w) continue
-      if (MONTH_MAP[w] !== undefined) {
-        segMonth = MONTH_MAP[w]
-        continue
-      }
-      if (/^\d{4}$/.test(w)) continue // year — context only
-      if (/^\d{1,2}$/.test(w) && parseInt(w) <= 31) {
-        segDay = parseInt(w)
-        continue
-      }
-      if (/^(mon|tue|wed|thu|fri|sat|sun)(day)?$/i.test(w)) continue // day-of-week
-      return null // unrecognised word — bail and let parseDate handle the line
-    }
-    if (segMonth !== null) month = segMonth
-    if (segDay !== null) {
-      if (month === null) return null // day number with no month context yet
-      dates.push(
-        `${currentYear}-${String(month).padStart(2, '0')}-${String(segDay).padStart(2, '0')}`
-      )
-    }
-  }
-  // Require at least 2 dates; single-date lines (e.g. "November 1, 2026") go to parseDate
-  return dates.length > 1 ? dates : null
+  return a.date !== b.date
+    ? a.date.localeCompare(b.date)
+    : (a.time || '').localeCompare(b.time || '')
 }
 
 function parsePaste() {
   const defaultTime = document.getElementById('paste-time').value || '19:30'
-  const lines = document
-    .getElementById('pasteArea')
-    .value.split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-  const perfs = [],
-    failed = []
-  lines.forEach((line) => {
-    if (/student matinee/i.test(line)) return
-    // Try comma-list expansion first: "Oct 24, 25, 29, Nov 1"
-    const multi = parseCommaSeparatedDates(line)
-    if (multi) {
-      multi.forEach((date) =>
-        perfs.push({
-          id: nextPerfId(),
-          date,
-          time: defaultTime,
-          perfType: '',
-          discounts: '',
-          ticketsUrl: ''
-        })
-      )
-      return
-    }
-    const result = parseDate(line)
-    if (!result) {
-      failed.push(line)
-      return
-    }
-    if (typeof result === 'object') {
-      perfs.push({
-        id: nextPerfId(),
-        date: result.date,
-        time: result.time || defaultTime,
-        perfType: extractPerfType(line),
-        discounts: '',
-        ticketsUrl: ''
-      })
-    } else {
-      perfs.push({
-        id: nextPerfId(),
-        date: result,
-        time: defaultTime,
-        perfType: '',
-        discounts: '',
-        ticketsUrl: ''
-      })
-    }
-  })
-  if (perfs.length) {
-    runs[activeRunIdx].performances.push(...perfs)
-    runs[activeRunIdx].performances.sort(sortPerformances)
-    renderPerfTable()
-    markDirty()
-  }
-  if (failed.length) {
+  const { performances, errors, ignored } = parseCalendarPaste(
+    document.getElementById('pasteArea').value,
+    currentYear,
+    defaultTime
+  )
+  const ignoredMessage = ignored.length
+    ? `\n\nIgnored lines:\n${ignored.map((item) => `${item.line}: ${item.text}`).join('\n')}`
+    : ''
+  if (errors.length) {
     alert(
-      `Imported ${perfs.length} dates.\n\nCould not parse ${failed.length} line(s):\n${failed.join('\n')}`
+      `No dates imported. Correct these lines:\n${errors.map((item) => `${item.line}: ${item.text} — ${item.reason}`).join('\n')}${ignoredMessage}`
     )
-  } else {
-    document.getElementById('pasteArea').value = ''
-    togglePaste()
+    return
   }
-}
-
-function extractPerfType(line) {
-  const l = line.toLowerCase()
-  if (l.includes('preview')) return 'Preview'
-  if (l.includes('opening')) return 'Opening'
-  if (l.includes('closing')) return 'Closing'
-  if (l.includes('talk-back') || l.includes('talkback')) return 'Talk-back'
-  return ''
+  if (!performances.length) {
+    alert(`No dates found.${ignoredMessage}`)
+    return
+  }
+  runs[activeRunIdx].performances.push(
+    ...performances.map((perf) => ({ id: nextPerfId(), ...perf, discounts: '', ticketsUrl: '' }))
+  )
+  runs[activeRunIdx].performances.sort(sortPerformances)
+  renderPerfTable()
+  markDirty()
+  document.getElementById('pasteArea').value = ''
+  togglePaste()
+  if (ignored.length) alert(`Imported ${performances.length} dates.${ignoredMessage}`)
 }
 
 // ── IMPORT / EXPORT ──
@@ -1987,6 +1847,10 @@ export function mount(container, context) {
  * for that year (creating it if needed) with a new show, titled as typed there.
  */
 async function startAddRun({ company, year, show, organizers, returnTo }) {
+  if (hasArchivedOrganizer(company, organizers, allCompanies)) {
+    alert('Cannot add a production for an archived organizer.')
+    return
+  }
   if (isAdminContext) document.getElementById('companySelect').value = company
   pendingCompanyId = company
   if (!allShowFiles.some((f) => f.companyId === company && f.year === year)) {

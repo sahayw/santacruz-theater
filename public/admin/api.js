@@ -145,7 +145,7 @@ export async function loadCompanies() {
 // the admin sentinel and the organizers filed under Other. Used by both editors.
 export function buildCompanyOptions(allCompanies) {
   const sorted = (allCompanies || [])
-    .filter((c) => c.id !== 'admin' && !c.filedUnderOther)
+    .filter((c) => c.id !== 'admin' && !c.filedUnderOther && !c.archived)
     .sort((a, b) => {
       if (a.id === 'other') return 1
       if (b.id === 'other') return -1
@@ -167,7 +167,7 @@ export function resolveUserAccess(email, companies) {
     if (match) return { isAdmin: true, datasets: match.datasets, company: null }
   }
   for (const co of companies) {
-    if (co.id === 'admin') continue
+    if (co.id === 'admin' || co.archived) continue
     const match = co.editors?.find((e) => e.email === email)
     if (match) return { isAdmin: false, datasets: match.datasets, company: co }
   }

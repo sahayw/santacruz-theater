@@ -19,24 +19,48 @@ const FILE_RE = /^(.+)-activities-(\d{4})\.json$/
 /** Every Run id across data/shows, for checking an audition's productionId. */
 function allRunIds() {
   const ids = new Set<string>()
+  const titles = new Map<string, string>()
+  const errors: string[] = []
   const showsRoot = join(ROOT, 'data', 'shows')
-  for (const year of readdirSync(showsRoot))
-    for (const f of readdirSync(join(showsRoot, year)).filter((n) => n.endsWith('.json')))
-      for (const r of JSON.parse(readFileSync(join(showsRoot, year, f), 'utf-8')).runs ?? [])
-        ids.add(r.id)
-  return ids
+  for (const year of readdirSync(showsRoot)) {
+    for (const f of readdirSync(join(showsRoot, year)).filter((n) => n.endsWith('.json'))) {
+      const path = join(showsRoot, year, f)
+      let raw: unknown
+      try {
+        raw = JSON.parse(readFileSync(path, 'utf-8'))
+      } catch (e) {
+        if (!(e instanceof SyntaxError)) throw e
+        errors.push(`shows/${year}/${f}: cannot check production links: ${e.message}`)
+        continue
+      }
+      if (!raw || typeof raw !== 'object' || !('runs' in raw) || !Array.isArray(raw.runs)) {
+        errors.push(`shows/${year}/${f}: cannot check production links: runs must be an array`)
+        continue
+      }
+      for (const run of raw.runs) {
+        if (!run || typeof run !== 'object' || typeof run.id !== 'string') {
+          errors.push(`shows/${year}/${f}: cannot check production links: a run has no id`)
+          continue
+        }
+        ids.add(run.id)
+        if (typeof run.show === 'string' && run.show.trim()) titles.set(run.id, run.show.trim())
+      }
+    }
+  }
+  return { ids: errors.length ? undefined : ids, titles, errors }
 }
 
 const readData = (f: string) => JSON.parse(readFileSync(join(ROOT, 'data', f), 'utf-8'))
+const runIdCheck = allRunIds()
 const refs: RuleRefs = {
   companies: readData('sc-theater-companies.json').companies as CompanyEntry[],
   venues: readData('sc-theater-venues.json').venues as Venue[],
-  runIds: allRunIds()
+  runIds: runIdCheck.ids
 }
-/** Sessions at places not in the venue list — fine, but regulars belong in the list. */
-const oneOffs = new Map<string, number>()
+/** One-off locations and their sessions. */
+const oneOffs = new Map<string, string[]>()
 
-const errors: string[] = []
+const errors: string[] = [...runIdCheck.errors]
 const warnings: string[] = []
 const seenSessionIds = new Set<string>()
 
@@ -64,25 +88,39 @@ for (const year of yearDirs) {
       continue
     }
 
-    const checked = activitiesFileCheck(raw, label, Number(year), refs, seenSessionIds)
+    const checked = activitiesFileCheck(
+      raw,
+      label,
+      Number(year),
+      refs,
+      seenSessionIds,
+      runIdCheck.titles
+    )
     errors.push(...checked.errors)
     warnings.push(...checked.warnings)
-    for (const name of checked.oneOffs) oneOffs.set(name, (oneOffs.get(name) ?? 0) + 1)
+    for (const { name, record, session } of checked.oneOffs) {
+      const entries = oneOffs.get(name) ?? []
+      entries.push(`${record}: ${session}`)
+      oneOffs.set(name, entries)
+    }
   }
 }
 
 if (errors.length) {
   console.error(`\nActivities validation failed — ${errors.length} error(s):\n`)
   errors.forEach((e) => console.error('  ✗', e))
-  process.exit(1)
+  process.exitCode = 1
 } else {
   console.log('Activities validation passed.')
 }
 if (warnings.length) {
-  console.log(`Missing details (${warnings.length}):`)
+  console.log(`Warnings — missing details (${warnings.length}):`)
   warnings.forEach((w) => console.log('  -', w))
 }
 if (oneOffs.size) {
-  console.log(`One-off locations, not in the venue list (${oneOffs.size}):`)
-  for (const [name, n] of oneOffs) console.log(`  - ${name} (${n} session${n > 1 ? 's' : ''})`)
+  console.log(`Warnings — one-off locations (${oneOffs.size}):`)
+  for (const [name, sessions] of oneOffs) {
+    console.log(`  - ${name} (${sessions.length} session${sessions.length > 1 ? 's' : ''})`)
+    sessions.forEach((session) => console.log(`    - ${session}`))
+  }
 }

@@ -5,20 +5,88 @@
     {
       "id": "run-1793809923259",
       "company": "other",
-      "showAbv": "Shrek",
-      "show": "Shrek: The Musical",
-      "description": "",
-      "genre": [],
-      "venue": "SV-Landing",
-      "price": "",
-      "discounts": "",
-      "infoUrl": "",
-      "ticketsUrl": "",
-      "performances": [],
-      "organizers": [
-        "cct"
+      "showAbv": "Every",
+      "show": "Every Brilliant Thing",
+      "description": "Every Brilliant Thing opens with a mother’s suicide attempt and her seven-year-old’s subsequent search to understand it and help lift her depression by documenting the joys all around them. Starting with the basics, like ice cream and the color yellow, the list is maintained throughout their lifetime and highlights the narrator’s ever-changing view of what is beautiful about the world as they reach adulthood. This interactive solo show incorporates audience participation.",
+      "genre": [
+        "Drama",
+        "Comedy"
       ],
-      "updatedAt": "2026-11-04T16:32:45.571Z"
+      "venue": "AT",
+      "price": "$25",
+      "discounts": "Students: $20",
+      "infoUrl": "https://www.goodluckplayclub.com/",
+      "ticketsUrl": "https://www.goodluckplayclub.com/events",
+      "performances": [
+        {
+          "id": "perf-1797267899234",
+          "date": "2027-03-19",
+          "time": "19:00",
+          "perfType": "",
+          "discounts": "",
+          "ticketsUrl": ""
+        },
+        {
+          "id": "perf-1797267919530",
+          "date": "2027-03-20",
+          "time": "14:00",
+          "perfType": "",
+          "discounts": "",
+          "ticketsUrl": ""
+        },
+        {
+          "id": "perf-1797267938345",
+          "date": "2027-03-20",
+          "time": "19:00",
+          "perfType": "",
+          "discounts": "",
+          "ticketsUrl": ""
+        },
+        {
+          "id": "perf-1797267953122",
+          "date": "2027-03-21",
+          "time": "14:00",
+          "perfType": "",
+          "discounts": "",
+          "ticketsUrl": ""
+        },
+        {
+          "id": "perf-1797267983265",
+          "date": "2027-03-26",
+          "time": "19:00",
+          "perfType": "",
+          "discounts": "",
+          "ticketsUrl": ""
+        },
+        {
+          "id": "perf-1797267998601",
+          "date": "2027-03-27",
+          "time": "14:00",
+          "perfType": "",
+          "discounts": "",
+          "ticketsUrl": ""
+        },
+        {
+          "id": "perf-1797268009914",
+          "date": "2027-03-27",
+          "time": "19:00",
+          "perfType": "",
+          "discounts": "",
+          "ticketsUrl": ""
+        },
+        {
+          "id": "perf-1797268019881",
+          "date": "2027-03-28",
+          "time": "14:00",
+          "perfType": "",
+          "discounts": "",
+          "ticketsUrl": ""
+        }
+      ],
+      "organizers": [
+        "glpc"
+      ],
+      "updatedAt": "2026-12-14T17:16:16.855Z"
     },
     {
       "id": "run-1796599063335",

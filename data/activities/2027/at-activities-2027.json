@@ -1,5 +1,77 @@
 {
   "company": "at",
   "year": 2027,
-  "activities": []
+  "activities": [
+    {
+      "id": "activity-1797361290960",
+      "type": "audition",
+      "dates": [
+        {
+          "id": "session-1797361290960",
+          "date": "2027-01-19",
+          "startTime": "19:00",
+          "venue": "AT"
+        },
+        {
+          "id": "session-1797361444383",
+          "date": "2027-01-20",
+          "startTime": "19:00",
+          "venue": "AT",
+          "notes": "Callbacks"
+        }
+      ],
+      "rolesAvailable": [
+        {
+          "role": "Various ",
+          "type": "ensemble",
+          "gender": "male",
+          "ageRange": "20-40",
+          "description": "5 roles"
+        },
+        {
+          "role": "Various ",
+          "type": "ensemble",
+          "gender": "male",
+          "ageRange": "40+",
+          "description": "4 roles"
+        },
+        {
+          "role": "Various ",
+          "type": "ensemble",
+          "gender": "male",
+          "ageRange": "60+",
+          "description": "1 role"
+        },
+        {
+          "role": "Various ",
+          "type": "ensemble",
+          "gender": "female",
+          "ageRange": "20-30",
+          "description": "1 role"
+        },
+        {
+          "role": "Various ",
+          "type": "ensemble",
+          "gender": "female",
+          "ageRange": "30-50",
+          "description": "4 roles"
+        },
+        {
+          "role": "Various ",
+          "type": "ensemble",
+          "gender": "any",
+          "description": "6 roles"
+        }
+      ],
+      "createdAt": "2026-12-15T19:01:30.960Z",
+      "updatedAt": "2026-12-15T19:16:07.934Z",
+      "notes": "Staged readings of 8 new short plays. 21 total roles, with an ensemble cast of approx 10. Co-directed by Evan Hunt and Simon Hayward. ",
+      "rehearsalStart": "2027-01-25",
+      "productionId": "run-1788019619245",
+      "contact": {
+        "name": "Evan Hunt",
+        "email": "ethanol@gmail.com"
+      }
+    }
+  ]
 }

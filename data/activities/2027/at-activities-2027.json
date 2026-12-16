@@ -22,49 +22,50 @@
       ],
       "rolesAvailable": [
         {
-          "role": "Various ",
+          "role": "Male",
           "type": "ensemble",
           "gender": "male",
           "ageRange": "20-40",
           "description": "5 roles"
         },
         {
-          "role": "Various ",
+          "role": "Male ",
           "type": "ensemble",
           "gender": "male",
           "ageRange": "40+",
           "description": "4 roles"
         },
         {
-          "role": "Various ",
+          "role": "Male",
           "type": "ensemble",
           "gender": "male",
           "ageRange": "60+",
-          "description": "1 role"
+          "description": "1 role "
         },
         {
-          "role": "Various ",
+          "role": "Female ",
           "type": "ensemble",
           "gender": "female",
           "ageRange": "20-30",
           "description": "1 role"
         },
         {
-          "role": "Various ",
+          "role": "Female ",
           "type": "ensemble",
           "gender": "female",
           "ageRange": "30-50",
           "description": "4 roles"
         },
         {
-          "role": "Various ",
+          "role": "Any gender ",
           "type": "ensemble",
           "gender": "any",
-          "description": "6 roles"
+          "description": "6 roles",
+          "ageRange": "Any"
         }
       ],
       "createdAt": "2026-12-15T19:01:30.960Z",
-      "updatedAt": "2026-12-15T19:16:07.934Z",
+      "updatedAt": "2026-12-16T11:50:53.432Z",
       "notes": "Staged readings of 8 new short plays. 21 total roles, with an ensemble cast of approx 10. Co-directed by Evan Hunt and Simon Hayward. ",
       "rehearsalStart": "2027-01-25",
       "productionId": "run-1788019619245",
